@@ -15,7 +15,7 @@ BASE = {
     "database_url": "postgresql+pg8000://user:secret@localhost:5432/racepulse",
     "secret_key": "test-secret-key",
 }
-ENV_FILE = Path(__file__).resolve().parents[1] / "fixtures" / "settings.env"
+ENV_FILE = Path(__file__).resolve().parents[1] / "fixtures" / "settings.env.example"
 
 
 def load(**overrides):

@@ -9,7 +9,7 @@ from app.config.settings import Settings, settings
 from app.database import urls as urls_module
 from app.database.urls import resolve_database_url
 
-ENV_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "settings.env"
+ENV_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "settings.env.example"
 
 SECRET = "supersecret"
 DATABASE_URL = f"postgresql+pg8000://user:{SECRET}@db.internal:5432/racepulse"
