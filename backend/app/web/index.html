@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Telemetry Explorer</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/explorer.js"></script>
+</head>
+<body>
+<header><div class="brand"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Telemetry</span></div><a href="/docs">API docs</a></header>
+<main>
+<h1>Lap comparison</h1>
+<div class="workspace"><aside class="selectors" aria-label="Session and laps">
+<section class="loaded-panel"><h2>Loaded laps</h2>
+<label>Filter loaded laps<input id="lap-filter" type="search" placeholder="Event, driver, session or lap"></label>
+<div class="controls">
+<label class="primary-lap">Primary lap<select id="primary" disabled></select></label>
+<label class="comparison-lap">Comparison lap<select id="comparison" disabled></select></label>
+<button id="swap" type="button" disabled>Swap laps</button>
+<button id="copy-view" type="button">Copy view link</button>
+<span id="copy-status" role="status"></span>
+<button id="more" hidden>Load more laps</button>
+</div>
+</section>
+<section id="historical-picker">
+<h2>Browse OpenF1 history</h2>
+<form id="historical-form">
+<div class="controls"><label>Season<input id="history-year" type="number" min="2023" value="2024" required></label><button type="submit">Load sessions</button><label>Track and session<select id="history-session" disabled></select></label></div>
+<div class="controls history-drivers">
+<label>Primary driver and team<select id="history-first-driver" disabled></select></label><label class="primary-lap">Primary lap<select id="history-first-lap" disabled></select></label>
+<label>Comparison driver and team<select id="history-second-driver" disabled></select></label><label>Comparison lap<select id="history-second-lap" disabled></select></label>
+</div>
+<button type="button" id="history-compare" disabled>Load and compare laps</button>
+<p id="history-status" role="status"></p>
+</form>
+</section>
+</aside>
+<div class="charts">
+<p id="status" role="status">Loading historical laps…</p>
+<section id="chart" hidden>
+<h2>Speed by distance</h2>
+<div class="controls chart-controls">
+<label>Telemetry channel<select id="channel"></select></label>
+<button id="raw-export" type="button">Download telemetry CSV</button>
+</div>
+<div id="legend"></div>
+<ul id="trace-summary"></ul>
+<canvas id="plot" role="img" aria-label="Speed in kilometers per hour by distance in meters"></canvas>
+<div id="throttle-panel" hidden><h3>Throttle (%)</h3><canvas id="throttle-plot" role="img" aria-label="Throttle comparison"></canvas></div>
+</section>
+<section id="delta-chart" hidden>
+<h2>Estimated time gap by distance</h2>
+<p id="delta-summary" role="status"></p>
+<div id="delta-tools" hidden>
+<label for="delta-cursor">Inspect estimated distance</label>
+<input type="range" id="delta-cursor" min="0" value="0">
+<output id="delta-reading" for="delta-cursor"></output>
+<button id="delta-export" type="button">Download delta CSV</button>
+</div>
+<canvas id="delta-plot" role="img" aria-label="Comparison minus primary time in seconds by estimated distance in metres"></canvas>
+</section>
+</div>
+<aside class="insights" aria-label="Timing and coverage">
+<section id="timing-chart">
+<h2>Recorded lap and sector times</h2>
+<table id="timing-table" hidden>
+<thead><tr><th scope="col">Timing</th><th scope="col">Primary</th><th scope="col">Comparison</th><th scope="col">Comparison − primary</th></tr></thead>
+<tbody id="timing-rows"></tbody>
+</table>
+<p id="timing-result">Choose a loaded lap or browse OpenF1 history to see recorded timings here.</p>
+</section>
+<section id="coverage-panel" hidden><h2>Delta coverage</h2><ul id="delta-coverage"></ul></section>
+</aside></div>
+</main>
+</body>
+</html>

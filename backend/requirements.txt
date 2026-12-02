@@ -1,0 +1,59 @@
+# ============================================================
+# RacePulse - Backend requirements.txt
+# Only Phase 1 deps are active. Uncomment a block when you
+# actually reach that phase — don't install ahead of need.
+# ============================================================
+
+# ------------------------------------------------------------
+# Phase 1 — Python & OOP (active now)
+# ------------------------------------------------------------
+pytest>=9.1
+
+# ------------------------------------------------------------
+# Phase 2 — Data Analytics
+# ------------------------------------------------------------
+numpy>=2.2          # core array math for the analytics engine
+scikit-learn>=1.6   # prediction / expected-speed models (pulls in scipy)
+# pandas>=2.3       # add only when genuinely needed
+plotly>=6.0
+
+# ------------------------------------------------------------
+# Phase 3 — FastAPI
+# ------------------------------------------------------------
+fastapi>=0.141
+uvicorn[standard]>=0.52
+pydantic>=2.13
+pydantic-settings>=2.15
+python-multipart>=0.0.29
+
+# ------------------------------------------------------------
+# Phase 4 — Database (PostgreSQL)
+# ------------------------------------------------------------
+sqlalchemy>=2.0.51
+alembic>=1.19
+pg8000>=1.31
+# asyncpg>=0.31
+
+# ------------------------------------------------------------
+# Phase 6 — Authentication
+# ------------------------------------------------------------
+# passlib[bcrypt]>=1.7
+# python-jose[cryptography]>=3.4
+
+# ------------------------------------------------------------
+# Phase 7 — Performance / Infra (Redis)
+# ------------------------------------------------------------
+# redis>=6.0
+
+# ------------------------------------------------------------
+# Phase 8 — AI / RAG
+# ------------------------------------------------------------
+# openai>=2.37   # works for NVIDIA's OpenAI-compatible Nemotron endpoint too
+# pgvector>=0.4
+
+# ------------------------------------------------------------
+# Phase 9 — Testing / Quality (extras beyond base pytest)
+# ------------------------------------------------------------
+# pytest-cov>=7.1
+httpx>=0.28   # for FastAPI TestClient
+# ruff>=0.16

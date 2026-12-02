@@ -1,0 +1,52 @@
+# Historical public release
+
+## 1. Data-use approval
+
+Record which provider and deployment are approved for public display,
+telemetry download, caching, and retention. Consult the [OpenF1 access
+page](https://openf1.org/) for tier information. Production online browsing
+starts disabled. Once permission is confirmed for the actual use,
+set `ENABLE_PUBLIC_OPENF1=true` in the production service environment.
+Keep test fixtures and privately imported records out of the public database.
+
+## 2. Anonymous traffic
+
+Use `ENVIRONMENT=production` and one API process per provider budget for
+this release. Production HTTP requests cannot mutate records. The historical
+API admits 60 requests per minute per connection peer and 240 per minute
+overall, per process. It returns 429 and Retry-After when the budget is full.
+Configure client address forwarding only from your trusted ingress and add
+ingress limits for requests to the entire service. Multiple processes need
+a shared budget before scaling online browsing.
+
+## 3. Upstream failures
+
+The gateway coalesces identical misses, caps concurrent fetches and applies
+rolling upstream request budgets. Cached successful responses remain
+available within their cache window. Confirm that the history picker shows
+a retry message if the provider is throttled or unavailable and that local
+lap comparison remains available. Follow the historical_request log entries
+for status and response latency. Configure alerts on sustained 429, 502 and
+503 responses in the hosting environment.
+
+## 4. Analysis acceptance
+
+With approved data access, compare two drivers at Silverstone and repeat
+at another event. Compare lap and sector times with the source, then verify
+the estimated-distance chart stops before unsupported intervals. Check a
+lap with missing telemetry and one with unavailable sector timing. Verify
+both CSVs. Use the synthetic fixtures to test with the external feed disabled.
+
+## 5. Stage, measure and recover
+
+Deploy the image to a private staging environment with a separate database.
+Apply migrations to staging first. Confirm /health and /health/ready return
+200 and the browser can load a comparison from another network. Check stale
+and partial data handling and capture browser errors. Measure latency and
+error rates under your anticipated traffic using a provider stub first, then
+run a small authorized provider smoke test within the request budget.
+Verify your ingress limits and that a burst returns bounded 429 responses.
+Before rollout, record the image revision and take a database backup if
+storing data. Practice restoring that backup in staging. For an application
+rollback, redeploy the previous known-good image after checking migration
+compatibility. Reopen access only after the staging checks pass.

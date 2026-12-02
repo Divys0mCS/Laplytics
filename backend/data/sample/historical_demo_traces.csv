@@ -1,0 +1,8 @@
+driver_name,lap_number,distance_m,speed_kph,throttle_pct,brake_pct,gear,rpm
+Max Verstappen,1,0,110,100,0,4,9200
+Max Verstappen,1,500,255,95,0,7,11600
+Max Verstappen,2,0,120,100,0,4,9500
+Max Verstappen,2,500,265,100,0,7,11800
+Max Verstappen,2,1200,310,100,0,8,12000
+Max Verstappen,2,2000,95,0,100,3,8000
+Max Verstappen,2,3000,240,100,0,7,11500

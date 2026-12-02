@@ -1,0 +1,80 @@
+name: Run Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Kept deliberately different from TEST_DATABASE_URL: the integration
+      # safety validator refuses to truncate the DATABASE_URL database.
+      DATABASE_URL: postgresql+pg8000://racepulse:racepulse@localhost:5432/racepulse_guard
+      TEST_DATABASE_URL: postgresql+pg8000://racepulse:racepulse@localhost:5432/racepulse_test
+      CORS_ORIGINS: http://localhost:3000
+      ENVIRONMENT: test
+      SECRET_KEY: test-secret-key
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: racepulse
+          POSTGRES_PASSWORD: racepulse
+          POSTGRES_DB: racepulse_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U racepulse -d racepulse_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run migrations
+        env:
+          ENVIRONMENT: test
+          TEST_DATABASE_URL: postgresql+pg8000://racepulse:racepulse@localhost:5432/racepulse_test
+        run: |
+          cd backend
+          alembic upgrade head
+
+      - name: Run unit tests (no database access)
+        env:
+          ENVIRONMENT: test
+          TEST_DATABASE_URL: postgresql+pg8000://racepulse:racepulse@localhost:5432/racepulse_test
+          RUN_INTEGRATION_TESTS: "false"
+        run: |
+          cd backend
+          python -m pytest tests/unit -q
+
+      - name: Run integration tests (destructive test database)
+        env:
+          ENVIRONMENT: test
+          TEST_DATABASE_URL: postgresql+pg8000://racepulse:racepulse@localhost:5432/racepulse_test
+          RUN_INTEGRATION_TESTS: "1"
+          ALLOW_TEST_DB_RESET: "true"
+        run: |
+          cd backend
+          python -m pytest -m integration --run-integration -q
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run explorer calculations
+        run: node --test backend/tests/frontend/*.test.mjs
