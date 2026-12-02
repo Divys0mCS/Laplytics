@@ -62,7 +62,7 @@ def sessions(year: int):
 @router.get("/sessions/{session_key}/drivers")
 def drivers(session_key: int = Path(gt=0)):
     return [
-        {key: driver.get(key) for key in ("driver_number", "full_name", "team_name")}
+        {key: driver.get(key) for key in ("driver_number", "name_acronym", "full_name", "team_name")}
         for driver in rows("drivers", session_key=session_key)
     ]
 

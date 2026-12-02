@@ -1,5 +1,5 @@
 import { setupHistoryPicker } from "./history-picker.mjs";
-import { channels, channelValue, matchesLap, seriesSegments, telemetryCsv } from "./trace-tools.mjs";
+import { driverTag, channels, channelValue, matchesLap, seriesSegments, telemetryCsv } from "./trace-tools.mjs";
 import { deltaCsv, lapDelta, timingRows } from "./lap-delta.mjs";
 
 const primary = document.querySelector("#primary");
@@ -108,6 +108,11 @@ function updateChannels() {
   if ([...channel.options].some(option => option.value === previous)) channel.value = previous;
 }
 
+function lapTag(lap) {
+  const trace = traces.find(item => String(item.lap_id) === String(lap.lap_id));
+  return driverTag(lap, trace?.source);
+}
+
 function updateTraceSummary() {
   const info = channels[channel.value];
   traceSummary.replaceChildren(...traces.map(trace => {
@@ -115,7 +120,7 @@ function updateTraceSummary() {
     const values = trace.samples.map(sample => channelValue(sample, channel.value))
       .filter(value => value !== null);
     const lap = options.get(String(trace.lap_id));
-    item.textContent = "Lap " + lap.lap_number + " · " + values.length + "/" + trace.samples.length
+    item.textContent = lapTag(lap) + " · Lap " + lap.lap_number + " · " + values.length + "/" + trace.samples.length
       + " readings" + (values.length && !info.discrete
         ? " · range " + Math.min(...values).toFixed(1) + "–" + Math.max(...values).toFixed(1)
           + " " + info.unit : "");
@@ -132,6 +137,7 @@ async function loadSelection() {
   document.querySelector("#copy-view").disabled = ids.some(id => onlineTraces.has(id));
   document.querySelector("#copy-status").textContent = "";
   chart.hidden = true;
+  traces = [];
   status.textContent = "Loading telemetry…";
   deltaChart.hidden = true;
   coveragePanel.hidden = true;
@@ -145,6 +151,7 @@ async function loadSelection() {
     const result = await Promise.all(ids.map(id => onlineTraces.get(id) ?? fetchJson("laps/" + id, request.signal)));
     if (request.signal.aborted) return;
     traces = result;
+    updateTiming(result);
     updateChannels();
     const sampleAxes = ["distance_m", "elapsed_seconds"];
     const axis = sampleAxes.find(key =>
@@ -159,7 +166,7 @@ async function loadSelection() {
     legend.replaceChildren(...result.map((trace, index) => {
       const label = document.createElement("span");
       label.style.color = colors[index];
-      label.textContent = options.get(String(trace.lap_id)).driver
+      label.textContent = lapTag(options.get(String(trace.lap_id)))
         + " · Lap " + options.get(String(trace.lap_id)).lap_number + " · " + trace.source;
       return label;
     }));
@@ -249,6 +256,10 @@ function drawTrace(target, axis, key) {
 
 function updateTiming(result) {
   const [first, comparisonLap] = result.map(trace => options.get(String(trace.lap_id)));
+  for (const [select, role] of [[primary, "Primary"], [comparison, "Comparison"]]) {
+    const lap = options.get(select.value);
+    select.parentElement.firstChild.textContent = lap ? lapTag(lap) + " · Lap " + lap.lap_number : role + " lap";
+  }
   timingTable.hidden = !first;
   if (!first) {
     timingResult.textContent = "Choose a loaded lap or browse OpenF1 history to see recorded timings here.";
@@ -257,7 +268,13 @@ function updateTiming(result) {
   const comparable = comparisonLap && first.season === comparisonLap.season &&
     first.round_number === comparisonLap.round_number;
   const second = comparable ? comparisonLap : {};
-  Array.from(timingTable.tHead.rows[0].cells).slice(2).forEach(cell => {
+  const headers = timingTable.tHead.rows[0].cells;
+  headers[1].textContent = lapTag(first) + " · L" + first.lap_number;
+  if (comparable) {
+    headers[2].textContent = lapTag(second) + " · L" + second.lap_number;
+    headers[3].textContent = "Δ (right − left)";
+  }
+  Array.from(headers).slice(2).forEach(cell => {
     cell.hidden = !comparable;
   });
   timingBody.replaceChildren(...timingRows(first, second).map(([name, ...values]) => {
@@ -282,7 +299,7 @@ function updateTiming(result) {
   }
   const gap = second.lap_time_seconds - first.lap_time_seconds;
   timingResult.textContent = gap === 0 ? "Recorded lap times are equal" :
-    (gap < 0 ? "Comparison" : "Primary") + " faster by " + Math.abs(gap).toFixed(3) + " s";
+    lapTag(gap < 0 ? second : first) + " · Lap " + (gap < 0 ? second : first).lap_number + " faster by " + Math.abs(gap).toFixed(3) + " s";
 }
 
 function updateReading() {
@@ -301,7 +318,7 @@ function updateDelta(result) {
   if (!delta) return;
   const end = delta.points.at(-1);
   deltaSummary.textContent = end
-    ? "Comparison minus primary. Positive means the comparison took longer. "
+    ? lapTag(second) + " L" + second.lap_number + " minus " + lapTag(first) + " L" + first.lap_number + ". Positive means the first-listed lap took longer. "
       + "Distance starts at each lap’s first sample. Shared coverage: " + Math.round(end.distance) + " m."
     : "No shared distance could be compared.";
   const reasons = {
@@ -311,11 +328,11 @@ function updateDelta(result) {
     "no-movement": "no distance covered between samples",
   };
   const seconds = value => value === null ? "unavailable" : value.toFixed(3) + " s";
-  deltaCoverage.replaceChildren(...Object.entries(delta.coverage).map(([role, entry], index) => {
+  deltaCoverage.replaceChildren(...Object.values(delta.coverage).map((entry, index) => {
     const item = document.createElement("li");
     const lap = [first, second][index];
     const cutoff = entry.cutoff;
-    item.textContent = (role === "primary" ? "Primary" : "Comparison") + " · Lap " + lap.lap_number
+    item.textContent = lapTag(lap) + " · Lap " + lap.lap_number
       + " · " + Math.round(entry.distance) + " m" + (entry.limiting ? " (limits shared coverage)" : "")
       + (cutoff
         ? " · " + reasons[cutoff.reason] + " · lap timestamps " + seconds(cutoff.before)

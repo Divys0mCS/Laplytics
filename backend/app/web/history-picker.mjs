@@ -1,3 +1,5 @@
+import { driverTag } from "./trace-tools.mjs";
+
 export function setupHistoryPicker(showPair) {
   const byId = id => document.getElementById("history-" + id);
   const session = byId("session");
@@ -31,8 +33,20 @@ export function setupHistoryPicker(showPair) {
       || (sides[0].driver.value === sides[1].driver.value && sides[0].lap.value === sides[1].lap.value);
   }
 
+  function updateLabels(side, driver) {
+    const tag = driver ? driverTag({...driver, driver: driver.full_name}) : "";
+    side.driver.parentElement.firstChild.textContent = tag ? tag + " · Driver and team" : side.driverLabel;
+    side.lap.parentElement.firstChild.textContent = tag ? tag + " · Lap" : side.lapLabel;
+  }
+
+  for (const side of sides) {
+    side.driverLabel = side.driver.parentElement.firstChild.textContent;
+    side.lapLabel = side.lap.parentElement.firstChild.textContent;
+  }
+
   function clearDrivers() {
     for (const side of sides) {
+      updateLabels(side);
       fill(side.driver, [], "", null, "Choose a driver");
       fill(side.lap, [], "", null, "Choose a lap");
     }
@@ -68,7 +82,7 @@ export function setupHistoryPicker(showPair) {
       if (version !== generation) return;
       for (const side of sides) {
         fill(side.driver, drivers, "driver_number",
-          item => (item.team_name || "Unknown team") + " · " + (item.full_name || item.driver_number),
+          item => (item.team_name || "Unknown team") + " · " + (item.full_name || "Driver") + " · " + driverTag({...item, driver: item.full_name}),
           "Choose a driver");
       }
       status.textContent = drivers.length ? "" : "No drivers found for this session.";
@@ -81,6 +95,7 @@ export function setupHistoryPicker(showPair) {
     side.driver.addEventListener("change", async () => {
       const version = generation;
       const driver = side.driver.value;
+      updateLabels(side, drivers.find(item => String(item.driver_number) === driver));
       const sequence = side.sequence = (side.sequence || 0) + 1;
       fill(side.lap, [], "", null, "Choose a lap");
       updateButton();
@@ -115,7 +130,7 @@ export function setupHistoryPicker(showPair) {
         const trace = await get("sessions/" + key + "/drivers/" + driver.driver_number + "/laps/" + lap.lap_number);
         return { trace, metadata: {
           ...lap, lap_id: trace.lap_id, driver: driver.full_name || String(driver.driver_number),
-          team: driver.team_name, season: Number(selected.date_start.slice(0, 4)),
+          team: driver.team_name, driver_number: driver.driver_number, name_acronym: driver.name_acronym, season: Number(selected.date_start.slice(0, 4)),
           race: selected.circuit_short_name, round_number: "openf1-" + key, session: selected.session_name,
         }};
       }));

@@ -46,3 +46,11 @@ export function telemetryCsv(traces) {
     trace.samples.map(sample => [trace.lap_id, ...fields.map(field => sample[field] ?? "")].join(","))
   )].join("\r\n") + "\r\n";
 }
+
+export function driverTag(lap, source = "") {
+  const name = lap.driver?.trim() || "";
+  const surname = name.split(/\s+/).at(-1);
+  const acronym = lap.name_acronym || surname.slice(0, 3).toUpperCase() || "Driver";
+  const number = lap.driver_number ?? /^OpenF1 · session \d+ · car (\d+)$/.exec(source)?.[1];
+  return number == null ? acronym : acronym + "#" + number;
+}
