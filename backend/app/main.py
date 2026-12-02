@@ -33,6 +33,7 @@ logger = logging.getLogger("uvicorn.error")
 app = FastAPI(
     title="Laplytics API",
     version="0.1.0",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
 )
 
 app.add_middleware(
