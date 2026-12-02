@@ -64,7 +64,7 @@ async function loadLaps() {
     }
     more.hidden = laps.length < 100;
     const preferred = useInitialSelection
-      ? [requestedLaps.get("primary"), requestedLaps.get("comparison")]
+      ? [requestedLaps.get("primary") ?? (options.has("9") ? "9" : null), requestedLaps.get("comparison")]
       : [primary.value, comparison.value];
     useInitialSelection = false;
     refreshOptions(preferred);
