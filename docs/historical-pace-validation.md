@@ -18,7 +18,7 @@ website or read a provider endpoint is not automatically model-training or
 public redistribution permission. Record the approval privately. The CLI
 requires operator attestation; it cannot verify a license. Do not include
 data, credentials, or permission documents in Git. Use a local ignored
-directory such as `backend/data/private/` (or a local path outside the checkout).
+directory outside the checkout (preferred), or `backend/data/private/`, which is excluded from Git and the backend Docker build context. Store reports and any local artifacts outside the checkout or under `private-research/`. Never copy them into a deployment image.
 
 Input is UTF-8 JSON. Complete example of the format below (fictional values,
 intentionally insufficient for training and marked as test data):

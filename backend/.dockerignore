@@ -4,3 +4,11 @@
 __pycache__
 .pytest_cache
 tests
+
+# Private research exports, reports, and local model artifacts
+data/private/
+data/raw/
+data/processed/
+**/private-research/
+ml_models/
+model_cache/
