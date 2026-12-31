@@ -35,7 +35,37 @@ class LocationChannels(ContractModel):
     z: float | None = None
 
 
-Channels = Annotated[CarChannels | LocationChannels, Field(discriminator="kind")]
+class TimingChannels(ContractModel):
+    """Explicit timing report, independent of car speed and position samples.
+
+    Last-lap sectors belong to the completed lap, not the current lap.
+    Gap is nullable (e.g. different lap counts or no reliable timing source).
+    """
+    kind: Literal["timing"] = "timing"
+    lap_number: PositiveId
+    completed_laps: NonNegativeInt
+    position: PositiveId | None = None
+    last_lap_ms: PositiveId | None = None
+    best_lap_ms: PositiveId | None = None
+    sector_1_ms: PositiveId | None = None
+    sector_2_ms: PositiveId | None = None
+    sector_3_ms: PositiveId | None = None
+    gap_to_leader_ms: NonNegativeInt | None = None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.lap_number != self.completed_laps + 1:
+            raise ValueError("Inconsistent completed/current lap")
+        times = (self.last_lap_ms, self.best_lap_ms, self.sector_1_ms,
+                 self.sector_2_ms, self.sector_3_ms)
+        if self.completed_laps == 0 and any(v is not None for v in times):
+            raise ValueError("No completed lap for lap/sector timings")
+        if self.best_lap_ms is not None and self.last_lap_ms is not None and self.best_lap_ms > self.last_lap_ms:
+            raise ValueError("Best lap cannot be slower than last lap")
+        return self
+
+
+Channels = Annotated[CarChannels | LocationChannels | TimingChannels, Field(discriminator="kind")]
 
 
 class LiveObservation(ContractModel):

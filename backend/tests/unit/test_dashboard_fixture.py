@@ -10,7 +10,7 @@ from test_live_stream_route import ORIGIN, receive_all
 
 def test_original_fixture_is_deterministic_and_scope_matches_geometry():
     source = dashboard_source(speed=0)
-    assert len(source.records) == (DURATION*4+1)*8
+    assert len(source.records) == (DURATION*4+1)*8 + (DURATION+1)*4
     assert source.records == dashboard_source(speed=0).records
     geometry = circuit_geometry()
     assert geometry["points"][0] == geometry["points"][-1]
@@ -27,7 +27,7 @@ def test_dashboard_source_runs_to_completion_without_db():
         await runtime.start()
         assert runtime.stats.inserted == len(runtime.source.records)
         assert runtime.broker.state.status == "completed"
-        assert len(runtime.broker.state.snapshot().observations) == 8
+        assert len(runtime.broker.state.snapshot().observations) == 12
         await runtime.close()
     asyncio.run(run())
 
