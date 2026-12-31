@@ -88,6 +88,12 @@ async def run():
                     await expect(page.locator("#live-availability")).to_contain_text("disabled")
                     await expect(page.locator("#connect-stream")).to_be_disabled()
                     assert not errors, errors
+                except Exception:
+                    # Preserve actionable browser diagnostics, including JS errors.
+                    print("Browser page errors:", errors)
+                    if not page.is_closed():
+                        await page.screenshot(path=str(evidence/"live-failure.png"),full_page=True)
+                    raise
                 finally:
                     await browser.close()
     finally:
