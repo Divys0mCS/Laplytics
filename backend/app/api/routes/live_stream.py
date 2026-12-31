@@ -1,8 +1,9 @@
 """Read-only synthetic WebSocket endpoint, explicitly disabled in production."""
 import asyncio
+from dataclasses import asdict
 from uuid import UUID
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
 from app.config.settings import settings
 from app.live.stream_broker import Selection, StreamCapacity
@@ -135,9 +136,28 @@ async def live_session(socket: WebSocket, session_key: int):
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
         broker.unsubscribe(sub)
-        runtime.active_sockets -= 1
         if code is not None:
             try:
                 await asyncio.wait_for(socket.close(code=code), SEND_TIMEOUT)
             except (WebSocketDisconnect, OSError, RuntimeError, TimeoutError):
                 pass
+            finally:
+                runtime.active_sockets -= 1
+        else:
+            runtime.active_sockets -= 1
+
+
+@router.get("/health")
+async def stream_health(request: Request):
+    """No DB query, credentials, provider data or implicit producer start."""
+    if not enabled():
+        raise HTTPException(status_code=404, detail="Live fixture disabled")
+    runtime = getattr(request.app.state, "live_runtime", None)
+    if runtime is None:
+        return {"mode": "fixture", "status": "idle", "started": False}
+    state = runtime.broker.state
+    return {
+        "mode": "fixture", "status": state.status, "started": runtime.task is not None,
+        "cursor": state.cursor.model_dump(mode="json"), "active_sockets": runtime.active_sockets,
+        "ingestion": asdict(runtime.stats), "stream": runtime.broker.diagnostics(),
+    }
