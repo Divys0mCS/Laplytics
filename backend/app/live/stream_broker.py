@@ -1,6 +1,7 @@
 """Single-loop multi-client fanout. No network or database I/O in publishing."""
 import asyncio
 from dataclasses import dataclass, field
+from time import monotonic
 
 from app.live.contracts import LiveObservation
 from app.live.stream_contract import Cursor, ObservationFrame, ResumeFrame, StatusFrame, StreamFrame, StreamStatus, Topic
@@ -56,6 +57,8 @@ class StreamBroker:
         self.max_clients, self.queue_size = max_clients, queue_size
         self._clients: set[Subscription] = set()
         self.overflows = 0
+        self.last_publish_at: float | None = None
+        self.peak_clients = 0
 
     @property
     def client_count(self):
@@ -84,6 +87,7 @@ class StreamBroker:
             })]
         sub = Subscription(selection, asyncio.Queue(maxsize=self.queue_size))
         self._clients.add(sub)
+        self.peak_clients = max(self.peak_clients, self.client_count)
         return sub, initial
 
     def unsubscribe(self, subscription: Subscription):
@@ -101,6 +105,7 @@ class StreamBroker:
         frame = self.state.append(observation)
         if frame is None:
             return
+        self.last_publish_at = monotonic()
         for subscription in tuple(self._clients):
             if subscription.selection.matches(frame):
                 self._offer(subscription, frame)
@@ -110,6 +115,19 @@ class StreamBroker:
         frame = StatusFrame(**self.state.scope, cursor=self.state.cursor, status=status)
         for subscription in tuple(self._clients):
             self._offer(subscription, frame)
+
+    def diagnostics(self):
+        return {
+            "sequence": self.state.sequence,
+            "subscribers": self.client_count, "peak_subscribers": self.peak_clients,
+            "client_limit": self.max_clients, "queue_limit": self.queue_size,
+            "max_queue_depth": max((s.queue.qsize() for s in self._clients), default=0),
+            "history_retained": len(self.state.history), "history_limit": self.state.history.maxlen,
+            "duplicates": self.state.duplicates, "conflicts": self.state.conflicts,
+            "slow_client_drops": self.overflows,
+            "last_publish_age_ms": None if self.last_publish_at is None else
+                max(0, round((monotonic() - self.last_publish_at) * 1000)),
+        }
 
     def close(self):
         for subscription in tuple(self._clients):

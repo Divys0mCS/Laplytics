@@ -20,7 +20,7 @@ class StreamState:
         self.sequence = 0
         self.status: StreamStatus = "idle"
         self.history: deque[ObservationFrame] = deque(maxlen=history_size)
-        self._seen: set[str] = set()
+        self._seen: dict[str, ObservationFrame] = {}
         self._latest: dict[tuple[int, str], ObservationFrame] = {}
         self.duplicates = 0
         self.conflicts = 0
@@ -51,8 +51,7 @@ class StreamState:
         current = self._latest.get(key)
         record_id = observation.record_id
         if record_id in self._seen or (current and current.observation.record_id == record_id):
-            previous = current if current and current.observation.record_id == record_id else next(
-                item for item in self.history if item.observation.record_id == record_id)
+            previous = current if current and current.observation.record_id == record_id else self._seen[record_id]
             if previous.observation.channels == observation.channels:
                 self.duplicates += 1
             else:
@@ -62,9 +61,9 @@ class StreamState:
             cursor=Cursor(epoch=self.epoch, sequence=self.sequence + 1),
             observation=observation.model_copy(deep=True))
         if len(self.history) == self.history.maxlen:
-            self._seen.remove(self.history[0].observation.record_id)
+            del self._seen[self.history[0].observation.record_id]
         self.history.append(frame)
-        self._seen.add(record_id)
+        self._seen[record_id] = frame
         self.sequence = frame.cursor.sequence
         # Arrival order is used for recovery, source time for current state.
         if current is None or observation.observed_at > current.observation.observed_at:
