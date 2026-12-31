@@ -1,5 +1,6 @@
 import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
 import {drawCharts} from "./live-charts.mjs";
+import {timingRows, lapTime, gapTime} from "./live-timing.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
@@ -30,15 +31,15 @@ function render() {
   }
   select.disabled = !drivers.length;
   if (selected !== null) select.value = String(selected);
-  const rows = drivers.map(d => {
+  const rows = timingRows(state).map(({driver:d,timing}) => {
     const row = document.createElement("tr"), name = document.createElement("td");
     const button = document.createElement("button"); button.type = "button"; button.className = "driver-button";
     button.textContent = (d.code || d.name) + " #" + d.driver_number;
     button.setAttribute("aria-pressed", String(d.driver_number === selected));
     button.addEventListener("click", () => { selected = d.driver_number; schedule(); });
+    const rank=document.createElement("td");rank.textContent=timing?.position??"—";row.append(rank);
     name.append(button); row.append(name); row.dataset.selected = String(d.driver_number === selected);
-    const car = state.get(d.driver_number,"car_data")?.channels;
-    for (const v of [value(car?.speed_kph), value(car?.gear)]) { const td = document.createElement("td"); td.textContent = v; row.append(td); }
+    for (const v of [timing?.lap_number??"—",gapTime(timing?.gap_to_leader_ms),lapTime(timing?.last_lap_ms),lapTime(timing?.best_lap_ms)]) { const td = document.createElement("td"); td.textContent = v; row.append(td); }
     return row;
   });
   if (rows.length) $("driver-rows").replaceChildren(...rows);
@@ -46,6 +47,8 @@ function render() {
   text("metric-speed", value(car?.speed_kph)); text("metric-throttle", value(car?.throttle_pct));
   text("metric-brake", typeof car?.brake_active === "boolean" ? (car.brake_active ? "ON" : "OFF") : "—");
   text("metric-gear", value(car?.gear)); text("metric-rpm", value(car?.rpm));
+  const timing=state.get(selected,"timing")?.channels;
+  text("sector-one",lapTime(timing?.sector_1_ms));text("sector-two",lapTime(timing?.sector_2_ms));text("sector-three",lapTime(timing?.sector_3_ms));
   drawCircuit($("circuit-map"),circuit,state,selected);
   const markers=mapMarkers(state,circuit);
   text("map-status", !circuit ? "Circuit geometry unavailable." : markers.length ? circuit.name + " · Latest positions, not interpolated" : circuit.name + " · Awaiting matching position samples");

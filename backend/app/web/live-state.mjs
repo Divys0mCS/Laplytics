@@ -1,6 +1,6 @@
 // Unfiltered fixture consumer. Cursor state belongs to this page and epoch.
 const statuses = new Set(["idle", "running", "completed", "failed"]);
-const topics = new Set(["car_data", "location"]);
+const topics = new Set(["car_data", "location", "timing"]);
 const id = n => Number.isSafeInteger(n) && n > 0;
 const number = n => typeof n === "number" && Number.isFinite(n);
 const optional = (n, test) => n == null || test(n);
@@ -47,6 +47,13 @@ export class LiveState {
         optional(c.brake_active, n => typeof n === "boolean") &&
         ["gear", "rpm", "drs"].every(k => optional(c[k], n => Number.isSafeInteger(n) && n >= 0)) &&
         ["speed_kph", "throttle_pct", "brake_active", "gear", "rpm", "drs"].some(k => c[k] != null), "Invalid car channels");
+    } else if (c.kind === "timing") {
+      require(id(c.lap_number) && Number.isSafeInteger(c.completed_laps) && c.completed_laps >= 0 &&
+        c.lap_number === c.completed_laps+1 && optional(c.position,id) &&
+        ["last_lap_ms","best_lap_ms","sector_1_ms","sector_2_ms","sector_3_ms"].every(k=>optional(c[k],id)) &&
+        optional(c.gap_to_leader_ms,n=>Number.isSafeInteger(n)&&n>=0) &&
+        (c.completed_laps>0 || ["last_lap_ms","best_lap_ms","sector_1_ms","sector_2_ms","sector_3_ms"].every(k=>c[k]==null)) &&
+        (c.best_lap_ms==null || c.last_lap_ms==null || c.best_lap_ms<=c.last_lap_ms), "Invalid timing report");
     } else {
       require(typeof c.frame === "string" && c.frame.length > 0 && number(c.x) && number(c.y) && optional(c.z, number), "Invalid position");
     }
@@ -74,7 +81,7 @@ export class LiveState {
         Array.isArray(manifest.drivers) && manifest.drivers.length > 0 && manifest.drivers.length <= 100 &&
         manifest.drivers.every(d => id(d.driver_number) && typeof d.name === "string" && optional(d.code, s => typeof s === "string")) &&
         new Set(manifest.drivers.map(d => d.driver_number)).size === manifest.drivers.length &&
-        Array.isArray(frame.observations) && frame.observations.length <= 200, "Invalid snapshot");
+        Array.isArray(frame.observations) && frame.observations.length <= 300, "Invalid snapshot");
       const observations = frame.observations.map(f => this.validateObservation(f, manifest, cursor.epoch, frame.source, cursor.sequence));
       require(new Set(observations.map(keyOf)).size === observations.length, "Duplicate snapshot key");
       this.reset();

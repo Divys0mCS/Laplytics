@@ -22,8 +22,8 @@
   <div class="live-session"><div><span>Session</span><strong id="session-name">Awaiting session</strong></div><div><span>Replay status</span><strong id="session-status">—</strong></div><div><span>Source session time</span><strong id="session-clock">—</strong></div><div><span>Stream sequence</span><strong id="stream-sequence">—</strong></div></div>
   <div class="live-workspace">
     <section class="live-panel" aria-labelledby="drivers-title">
-      <h2 id="drivers-title">Drivers</h2>
-      <div class="live-table-wrap"><table><thead><tr><th scope="col">Driver</th><th scope="col">Speed</th><th scope="col">Gear</th></tr></thead><tbody id="driver-rows"><tr><td colspan="3">Awaiting telemetry</td></tr></tbody></table></div>
+      <h2 id="drivers-title">Timing tower</h2><p class="panel-note">Simulated standings · Select a driver</p>
+      <div class="live-table-wrap"><table><thead><tr><th scope="col">Pos</th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th><th scope="col">Last</th><th scope="col">Best</th></tr></thead><tbody id="driver-rows"><tr><td colspan="6">Awaiting telemetry</td></tr></tbody></table></div>
     </section>
     <section class="live-panel circuit-panel" aria-labelledby="circuit-title">
       <div class="panel-heading"><h2 id="circuit-title">Circuit map</h2><span class="map-kind">Synthetic geometry</span></div>
@@ -40,6 +40,11 @@
         <div class="metric"><span>Engine speed</span><strong id="metric-rpm">—</strong><span>rpm</span></div>
       </div>
       <p id="car-observed">No car observation received.</p>
+      <div class="sector-strip" aria-label="Selected driver last completed lap sectors">
+        <div><span>Last lap S1</span><strong id="sector-one">—</strong></div>
+        <div><span>Last lap S2</span><strong id="sector-two">—</strong></div>
+        <div><span>Last lap S3</span><strong id="sector-three">—</strong></div>
+      </div>
       <div class="panel-heading chart-heading"><h3>Telemetry traces</h3><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
       <canvas id="live-traces" role="img" aria-label="Speed, throttle, brake, engine speed and gear against source session time"></canvas>
       <p id="trace-coverage">No samples received.</p>

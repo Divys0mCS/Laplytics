@@ -13,7 +13,7 @@ from app.live.contracts import LiveObservation
 from app.live.discovery import SessionManifest
 from app.schemas.canonical_telemetry import ContractModel, Identifier, NonNegativeInt, PositiveId
 
-Topic = Literal["car_data", "location"]
+Topic = Literal["car_data", "location", "timing"]
 StreamStatus = Literal["idle", "running", "completed", "failed"]
 Sequence = Annotated[int, Field(ge=0, le=2**53 - 1)]
 
@@ -48,7 +48,7 @@ class SnapshotFrame(Frame):
     type: Literal["snapshot"] = "snapshot"
     manifest: SessionManifest
     status: StreamStatus
-    observations: list[ObservationFrame] = Field(max_length=200)
+    observations: list[ObservationFrame] = Field(max_length=300)
 
     @model_validator(mode="after")
     def consistent(self):

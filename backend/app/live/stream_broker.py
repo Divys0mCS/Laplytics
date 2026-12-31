@@ -20,7 +20,7 @@ class Selection:
     def validate(self, state: StreamState):
         if not self.drivers <= state.manifest.driver_numbers:
             raise ValueError("Unknown driver selection")
-        if not self.topics <= {"car_data", "location"}:
+        if not self.topics <= {"car_data", "location", "timing"}:
             raise ValueError("Unknown topic selection")
 
     def matches(self, frame: ObservationFrame) -> bool:

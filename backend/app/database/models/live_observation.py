@@ -26,7 +26,7 @@ class LiveObservationModel(Base):
     __table_args__ = (
         ForeignKeyConstraint(["source", "session_key"], ["live_sessions.source", "live_sessions.session_key"], ondelete="CASCADE"),
         CheckConstraint("driver_number > 0", name="ck_live_driver_positive"),
-        CheckConstraint("topic IN ('car_data', 'location')", name="ck_live_topic"),
+        CheckConstraint("topic IN ('car_data', 'location', 'timing')", name="ck_live_topic"),
         Index("ix_live_observations_session_time", "source", "session_key", "observed_at"),
         Index("ix_live_observations_driver_time", "source", "session_key", "driver_number", "observed_at"),
     )
