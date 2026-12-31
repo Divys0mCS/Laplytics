@@ -83,3 +83,14 @@ file and event count. The synthetic mode only accepts the bundled fixture;
 external real-record replay requires explicit documented source permission.
 The recorded session does not appear in the historical explorer without an
 explicit, validated identity reconciliation step.
+
+## P2.8: recovery and observability
+
+`run_with_recovery` reports state, attempts, bounded reconnect count, elapsed
+time and exact ingestion counters (received, invalid, inserted, duplicates,
+conflicts, batches). Retry is limited to adapter-declared transient source
+failures; configuration and database errors remain visible. Buffered validated
+observations flush on a source disconnect. An idempotent sink permits repeat
+replay without duplicate storage. A real provider adapter must implement its
+own authorized backfill/watermark strategy before continuous live readiness;
+no claim of missed-packet recovery on an untested broker is made.
