@@ -1,0 +1,10 @@
+.stage #source,.stage #freshness,.stage #model {color:var(--muted);font-size:.9rem}
+.stage-grid {display:grid;grid-template-columns:minmax(20rem,1fr) minmax(0,1.4fr);gap:1rem;align-items:start}
+.stage-telemetry {grid-column:1/-1}
+.stage #traces {height:500px}
+.stage #positions {height:270px;background:#0e1e2d;border-radius:.4rem}
+.stage .panel-heading label {flex:0 1 14rem}
+.stage #connection-state {overflow-wrap:anywhere}
+.stage .live-panel td {font-size:.8rem}
+@media(max-width:900px){.stage-grid {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage #traces {height:440px}.stage #positions {height:230px}.stage .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
