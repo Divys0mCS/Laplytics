@@ -166,3 +166,9 @@ dashboard, authorized-source prerequisites and real-data validation gates.
 See [live reliability](docs/live-reliability.md) for the accelerated load
 harness, wall-clock interactive soak, CI evidence, health diagnostics and
 local troubleshooting. No active real F1 feed or model has been verified.
+
+### Phase 9 — authorized live-source sample validation
+
+See [provider validation](docs/provider-validation.md) for an offline synthetic
+self-test, private manifest preparation and the explicit authorized operator
+sample workflow. Passing synthetic/CI checks does not verify an active F1 feed.

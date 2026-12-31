@@ -222,3 +222,6 @@ backend/browser-evidence/
 
 # Local synthetic acceptance reports
 backend/stage-soak-evidence.json
+
+# Offline synthetic provider assessment (not a real-data report)
+backend/provider-validation-self-test.json
