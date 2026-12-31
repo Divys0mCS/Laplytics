@@ -1,0 +1,2 @@
+# Optional operator-hosted private live stage; public deployment does not need it.
+paho-mqtt==2.1.0
