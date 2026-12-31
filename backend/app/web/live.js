@@ -12,6 +12,7 @@ let circuit = null;
 const availability = $("live-availability");
 const connect = $("connect-stream"), disconnect = $("disconnect-stream");
 let available = false, selected = null, reference = null, queued = false;
+const driverRows = new Map();
 const value = (v, digits=0) => Number.isFinite(v) ? v.toFixed(digits) : "—";
 const text = (id, v) => { $(id).textContent = v; };
 const controller = new LiveConnection({state,base:location.href,onFrame:schedule,onChange:({label,kind,active})=>{
@@ -33,18 +34,37 @@ function render() {
   }
   select.disabled = !drivers.length;
   if (selected !== null) select.value = String(selected);
-  const rows = timingRows(state).map(({driver:d,timing}) => {
-    const row = document.createElement("tr"), name = document.createElement("td");
-    const button = document.createElement("button"); button.type = "button"; button.className = "driver-button";
-    button.textContent = (d.code || d.name) + " #" + d.driver_number;
-    button.setAttribute("aria-pressed", String(d.driver_number === selected));
-    button.addEventListener("click", () => { selected = d.driver_number; schedule(); });
-    const rank=document.createElement("td");rank.textContent=timing?.position??"—";row.append(rank);
-    name.append(button); row.append(name); row.dataset.selected = String(d.driver_number === selected);
-    for (const v of [timing?.lap_number??"—",gapTime(timing?.gap_to_leader_ms),lapTime(timing?.last_lap_ms),lapTime(timing?.best_lap_ms)]) { const td = document.createElement("td"); td.textContent = v; row.append(td); }
-    return row;
-  });
-  if (rows.length) $("driver-rows").replaceChildren(...rows);
+  const table=$("driver-rows"), entries=timingRows(state), currentIds=new Set(drivers.map(d=>d.driver_number));
+  for(const [id,row] of driverRows)if(!currentIds.has(id)){row.remove();driverRows.delete(id);}
+  if(!entries.length){
+    if(!table.querySelector("[data-placeholder]")){
+      const row=table.insertRow(),cell=row.insertCell();cell.colSpan=6;cell.textContent="Awaiting telemetry";row.dataset.placeholder="true";
+      table.replaceChildren(row);
+    }
+  } else {
+    table.querySelector("[data-placeholder]")?.remove();
+    // Remove the initial HTML placeholder before adding rows.
+    for(const row of [...table.rows])if(!row.dataset.driver)row.remove();
+    const focused=document.activeElement;
+    entries.forEach(({driver:d,timing},index)=>{
+      let row=driverRows.get(d.driver_number);
+      if(!row){
+        row=document.createElement("tr");row.dataset.driver=String(d.driver_number);
+        for(let i=0;i<6;i++)row.insertCell();
+        const button=document.createElement("button");button.type="button";button.className="driver-button";
+        button.addEventListener("click",()=>{selected=d.driver_number;schedule();});
+        row.cells[1].append(button);driverRows.set(d.driver_number,row);
+      }
+      const button=row.cells[1].firstElementChild;
+      button.textContent=(d.code||d.name)+" #"+d.driver_number;
+      button.setAttribute("aria-pressed",String(d.driver_number===selected));
+      row.dataset.selected=String(d.driver_number===selected);
+      const cells=[timing?.position??"—",timing?.lap_number??"—",gapTime(timing?.gap_to_leader_ms),lapTime(timing?.last_lap_ms),lapTime(timing?.best_lap_ms)];
+      [0,2,3,4,5].forEach((col,i)=>{if(row.cells[col].textContent!==String(cells[i]))row.cells[col].textContent=cells[i];});
+      if(table.rows[index]!==row)table.insertBefore(row,table.rows[index]||null);
+    });
+    if(focused?.classList.contains("driver-button")&&focused.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
+  }
   const observation = state.get(selected,"car_data"), car = observation?.channels;
   text("metric-speed", value(car?.speed_kph)); text("metric-throttle", value(car?.throttle_pct));
   text("metric-brake", typeof car?.brake_active === "boolean" ? (car.brake_active ? "ON" : "OFF") : "—");

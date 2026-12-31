@@ -48,7 +48,9 @@
       <div class="panel-heading chart-heading"><h3>Telemetry traces</h3><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
       <canvas id="live-traces" role="img" aria-label="Speed, throttle, brake, engine speed and gear against source session time"></canvas>
       <p id="trace-coverage">No samples received.</p>
-      <div class="panel-heading chart-heading"><h3>Performance analysis</h3><label>Reference driver<select id="reference-driver" disabled><option>None</option></select></label></div>
+    </section>
+    <section class="live-panel analytics-panel" aria-labelledby="analytics-title">
+      <div class="panel-heading"><h2 id="analytics-title">Performance analysis</h2><label>Reference driver<select id="reference-driver" disabled><option>None</option></select></label></div>
       <div class="analytics-grid">
         <div><span>Mean speed</span><strong id="mean-speed">—</strong><small>km/h · sample mean</small></div>
         <div><span>Peak speed</span><strong id="peak-speed">—</strong><small>km/h · observed</small></div>

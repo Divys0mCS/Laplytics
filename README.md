@@ -148,3 +148,10 @@ provider approvals, migration safeguards and the remaining live milestones.
 See [live streaming protocol and local acceptance](docs/live-streaming.md)
 for the opt-in WebSocket fixture, resume semantics, diagnostics and limitations.
 The historical explorer and production read-only API remain unchanged.
+
+### Phase 4 — live dashboard
+
+See [live dashboard guide](docs/live-dashboard.md). The local feature flag
+exposes a separate 36-second synthetic circuit fixture and a responsive
+dashboard with timing, position, telemetry traces, analytics and reconnect.
+No live F1 feed is connected.

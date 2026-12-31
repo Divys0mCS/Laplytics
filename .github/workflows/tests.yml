@@ -79,3 +79,23 @@ jobs:
 
       - name: Run explorer calculations
         run: node --test backend/tests/frontend/*.test.mjs
+
+      - name: Install headless browser for dashboard acceptance
+        run: |
+          pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+
+      - name: Run live dashboard Chromium acceptance
+        env:
+          BROWSER_EVIDENCE_DIR: browser-evidence
+        run: |
+          cd backend
+          PYTHONPATH=. python tests/browser/live_dashboard_browser.py
+
+      - name: Upload live dashboard screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-dashboard-browser-evidence
+          path: backend/browser-evidence/*.png
+          if-no-files-found: ignore

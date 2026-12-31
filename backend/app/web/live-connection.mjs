@@ -9,7 +9,8 @@ export function socketURL(base, sessionKey, cursor) {
 }
 
 export class LiveConnection {
-  constructor({state,base,createSocket=url=>new WebSocket(url),setTimer=setTimeout,clearTimer=clearTimeout,
+  constructor({state,base,createSocket=url=>new WebSocket(url),setTimer=(callback,ms)=>globalThis.setTimeout(callback,ms),
+    clearTimer=handle=>globalThis.clearTimeout(handle),
     onChange=()=>{},onFrame=()=>{},maxRetries=5,connectTimeout=8000,heartbeatTimeout=25000}) {
     Object.assign(this,{state,base,createSocket,setTimer,clearTimer,onChange,onFrame,maxRetries,connectTimeout,heartbeatTimeout});
     this.socket=null;this.timer=null;this.active=false;this.attempt=0;
