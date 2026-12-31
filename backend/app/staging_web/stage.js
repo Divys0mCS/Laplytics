@@ -41,7 +41,8 @@ function render(data){
   const selected=rows.find(r=>r.driver.driver_number===data.selected_driver),car=selected?.car?.channels,a=data.analytics;
   text("speed",n(car?.speed_kph));text("throttle",n(car?.throttle_pct));text("gear",n(car?.gear));text("rpm",n(car?.rpm));
   text("brake",typeof car?.brake_active==="boolean"?(car.brake_active?"ON":"OFF"):"—");
-  text("freshness",a.current?"Current source observation · "+selected.car.observed_at:"No fresh car observation · retained traces are historical");
+  const ended=["completed","stopped","failed"].includes(data.status);
+  text("freshness",ended?"Stream ended · retained final snapshot":a.current?"Current source observation · "+selected.car.observed_at:"No fresh car observation · retained traces are historical");
   text("mean",n(a.mean_speed,1));text("peak",n(a.peak_speed,1));text("mean-throttle",n(a.mean_throttle,1));
   text("brake-share",n(a.brake_sample_percent,1));text("delta",n(a.aligned_speed_delta,1));text("samples",a.samples);
   text("model",data.research.reason);text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
