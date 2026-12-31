@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Live Telemetry</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/live.css">
+<script type="module" src="/live.js"></script>
+</head>
+<body class="live-page">
+<header>
+  <div class="brand"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Telemetry</span></div>
+  <nav class="mode-nav" aria-label="Workspace"><a href="/">Historical</a><a href="/live.html" aria-current="page">Live telemetry</a></nav>
+</header>
+<main>
+  <h1>Live telemetry</h1>
+  <section aria-labelledby="availability-title">
+    <h2 id="availability-title">Session availability</h2>
+    <p id="live-availability" role="status">Checking stream availability…</p>
+    <p id="live-source">Synthetic replay only. Not an actual F1 session.</p>
+    <button id="check-availability" type="button">Check availability</button>
+  </section>
+</main>
+</body>
+</html>
