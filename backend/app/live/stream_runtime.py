@@ -39,6 +39,7 @@ class FixtureRuntime:
             self.policy, history_size=history_size), queue_size=queue_size, max_clients=max_clients)
         self.stats = IngestionStats()
         self.task: asyncio.Task | None = None
+        self.active_sockets = 0
 
     def start(self):
         # No await before the task is stored. Concurrent clients share it.

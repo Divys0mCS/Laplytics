@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     debug: bool = True
     read_only_api: bool = False
     enable_public_openf1: bool = False
+    enable_live_fixture: bool = False
+    live_fixture_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     cors_origins: str = "http://localhost,http://127.0.0.1"
     redis_url: str = "redis://localhost:6379/0"
     secret_key: str

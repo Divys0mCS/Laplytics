@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import logging
 from time import monotonic
 
@@ -13,6 +14,7 @@ from app.api.error_handlers import (
     file_not_found_handler,
     generic_exception_handler,
 )
+from app.api.routes.live_stream import router as live_stream_router
 from app.api.routes.historical import router as historical_router
 from app.api.routes.analysis import router as analysis_router
 from app.api.routes.drivers import router as drivers_router
@@ -30,7 +32,20 @@ from app.services.visitor_budget import VisitorBudget
 historical_budget = VisitorBudget()
 logger = logging.getLogger("uvicorn.error")
 
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    application.state.live_runtime = None
+    try:
+        yield
+    finally:
+        runtime = application.state.live_runtime
+        if runtime is not None:
+            await runtime.close()
+        application.state.live_runtime = None
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Laplytics API",
     version="0.1.0",
     openapi_url=None if settings.environment == "production" else "/openapi.json",
@@ -79,6 +94,8 @@ app.include_router(sessions_router, prefix="/api/v1/sessions")
 app.include_router(laps_router, prefix="/api/v1/laps")
 app.include_router(telemetry_router, prefix="/api/v1/telemetry")
 
+
+app.include_router(live_stream_router, prefix="/api/v1/live")
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="explorer")
 
