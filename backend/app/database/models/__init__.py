@@ -5,6 +5,7 @@ from app.database.models.team import TeamModel
 from app.database.models.track import TrackModel
 from app.database.models.lap import LapModel
 from app.database.models.lap_trace import LapTraceModel
+from app.database.models.live_observation import LiveSessionModel, LiveObservationModel
 
 __all__ = [
     "TrackModel",
@@ -14,4 +15,6 @@ __all__ = [
     "SessionModel",
     "LapModel",
     "LapTraceModel",
+    "LiveSessionModel",
+    "LiveObservationModel",
 ]

@@ -60,3 +60,15 @@ observation times. The bounded nonpersistent sink classifies repeated evidence
 as duplicates and conflicting observations as conflicts, preserving the first
 record. It fails rather than evicting identity history. Persistent idempotency
 is handled by the database in P2.6.
+
+## P2.6: persistence
+
+Migration `71b9f07d2e31` adds only `live_sessions` and `live_observations`.
+The source/session manifest is scoped by its provider keys; indexed timestamp
+queries support future WebSocket backfill. A transaction inserts the manifest
+and normalized batch using database uniqueness, reports duplicates and
+conflicting corrections, and preserves the first evidence. PostgreSQL is the
+production dialect; SQLite is only used for isolated unit tests. Do not run
+this migration against Neon until staging/backup review. Downgrade would drop
+live evidence; export it before rollback. Historical lap and trace tables are
+not altered; reconciliation into completed historical laps is future work.
