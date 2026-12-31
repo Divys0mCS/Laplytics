@@ -62,3 +62,7 @@
 }
 @media(max-width:900px) { .analytics-panel{grid-column:auto;grid-row:auto;} }
 @media(prefers-reduced-motion:reduce){.live-page *{scroll-behavior:auto!important;}}
+.forecast-panel { grid-column: 1 / -1; }
+.forecast-panel .analytics-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.forecast-panel #forecast-range { font-size: clamp(1rem,2.5vw,1.25rem); overflow-wrap:anywhere; }
+.forecast-panel #forecast-status { color: var(--muted); margin-top: 12px; }

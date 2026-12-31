@@ -186,3 +186,23 @@ async def session_circuit(session_key: int):
     if not enabled() or session_key != SESSION_KEY:
         raise HTTPException(status_code=404, detail="Synthetic circuit unavailable")
     return circuit_geometry()
+
+
+@router.get("/sessions/{session_key}/prediction")
+async def session_prediction(request: Request, session_key: int, driver: int,
+                             completed_laps: int, epoch: UUID):
+    """Forecast the next lap from a running, already-started synthetic stream."""
+    from fastapi.responses import JSONResponse
+    from app.live.dashboard_fixture import DRIVERS
+    from app.prediction.live import live_prediction
+
+    if not enabled() or session_key!=SESSION_KEY or driver not in {d[0] for d in DRIVERS}:
+        raise HTTPException(status_code=404, detail="Synthetic prediction unavailable")
+    if not 0<=completed_laps<=2:
+        raise HTTPException(status_code=422, detail="Invalid completed lap count")
+    runtime = getattr(request.app.state, "dashboard_runtime", None)
+    result = (live_prediction(runtime.broker.state,driver,completed_laps,epoch) if runtime else
+              {"status":"unavailable","reason":"stream_not_started","mode":"fixture",
+               "session_key":SESSION_KEY,"driver_number":driver,
+               "completed_laps":completed_laps,"epoch":str(epoch)})
+    return JSONResponse(result, headers={"Cache-Control":"no-store"})

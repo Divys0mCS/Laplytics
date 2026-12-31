@@ -1,0 +1,68 @@
+{
+  "approved_fixture_only": true,
+  "calibration_radius_ms": 770.6975547998081,
+  "counts": {
+    "calibration": 224,
+    "test": 224,
+    "train": 672
+  },
+  "domain": [
+    [
+      15607.0,
+      25776.0
+    ],
+    [
+      15876.0,
+      25323.0
+    ],
+    [
+      -764.3333333333321,
+      1090.3333333333321
+    ],
+    [
+      1.0,
+      3.0
+    ]
+  ],
+  "features": [
+    "last_lap_ms",
+    "recent_mean_ms",
+    "last_minus_mean_ms",
+    "history_count"
+  ],
+  "holdout_coverage": 0.8883928571428571,
+  "intercept": 167.88351356814383,
+  "metrics": {
+    "calibration_baseline": {
+      "count": 224,
+      "mae_ms": 430.91517857142856,
+      "rmse_ms": 525.6614837856339
+    },
+    "calibration_model": {
+      "count": 224,
+      "mae_ms": 361.3095935257979,
+      "rmse_ms": 456.68465030478603
+    },
+    "test_baseline": {
+      "count": 224,
+      "mae_ms": 451.26339285714283,
+      "rmse_ms": 564.8990625703473
+    },
+    "test_model": {
+      "count": 224,
+      "mae_ms": 399.739020055639,
+      "rmse_ms": 492.7088315451467
+    }
+  },
+  "nominal_coverage": 0.9,
+  "schema": "pace-history-v1",
+  "seed": 20261231,
+  "source": "fixture:pace-training-v1",
+  "version": "synthetic-pace-1",
+  "weights": [
+    0.36877711729742874,
+    0.6253465000237757,
+    -0.2565693827287971,
+    10.363958784482783
+  ]
+}
