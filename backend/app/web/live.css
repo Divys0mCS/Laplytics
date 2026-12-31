@@ -40,3 +40,9 @@
 .chart-heading label { flex-basis:10rem; }
 #live-traces { height:clamp(400px,39vw,560px); margin-top:.6rem; background:#09131e; border:1px solid var(--line); border-radius:.4rem; }
 #trace-coverage { color:var(--muted); font-size:.8rem; margin-bottom:0; }
+.panel-note { margin:-.25rem 0 .75rem;color:var(--muted);font-size:.8rem; }
+.sector-strip { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.8rem 0; }
+.sector-strip>div { display:grid;gap:.4rem;padding:.6rem .75rem;background:#102132;border:1px solid var(--line);border-radius:.35rem; }
+.sector-strip span { color:var(--muted);font-size:.78rem; }
+.sector-strip strong { font-variant-numeric:tabular-nums; }
+@media(min-width:901px){.live-workspace{grid-template-columns:minmax(21rem,1fr) minmax(0,2.2fr);}}

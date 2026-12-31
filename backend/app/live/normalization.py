@@ -22,6 +22,12 @@ def normalize_record(raw: RawEvent, manifest: SessionManifest, *,
                         gear=gear, rpm=row.get("rpm"), drs=row.get("drs"))
     elif topic == "location":
         channels = dict(kind=topic, frame=f"{manifest.session.source}-raw", x=row["x"], y=row["y"], z=row.get("z"))
+    elif topic == "timing" and manifest.session.source == "fixture:dashboard-circuit-v1":
+        # The synthetic scheduler supplies these values explicitly. Do not
+        # treat arbitrary OpenF1 car/location payloads as official timing.
+        channels = dict(kind=topic, **{key: row.get(key) for key in (
+            "lap_number", "completed_laps", "position", "last_lap_ms", "best_lap_ms",
+            "sector_1_ms", "sector_2_ms", "sector_3_ms", "gap_to_leader_ms")})
     else:
         raise ValueError("Unsupported telemetry topic")
     if row.get("meeting_key") is not None and row["meeting_key"] != manifest.session.meeting_key:

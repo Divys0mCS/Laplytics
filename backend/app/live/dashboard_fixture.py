@@ -48,6 +48,10 @@ def dashboard_source(*, speed=1.0):
     records = []
     for tick in range(DURATION*4+1):
         seconds = tick / 4
+        progress_by_driver = {number: seconds / lap_seconds for number, _, _, lap_seconds in DRIVERS}
+        ranking = sorted(progress_by_driver, key=lambda driver: -progress_by_driver[driver])
+        leader = ranking[0]
+        leader_duration = next(duration for number, _, _, duration in DRIVERS if number == leader)
         for number, _, _, lap_seconds in DRIVERS:
             progress = seconds / lap_seconds
             x, y = point_at(progress)
@@ -61,4 +65,19 @@ def dashboard_source(*, speed=1.0):
                 "n_gear": min(8, int(kmh/40)), "rpm": round(5500+pace*7000),
                 "drs": 12 if pace > 0.85 else 0}))
             records.append(RawEvent("location", base | {"x": x, "y": y, "z": 0}))
+            if tick % 4 == 0:
+                completed = int(progress)
+                lap_ms = lap_seconds*1000 if completed else None
+                same_lap = int(progress_by_driver[leader]) == completed
+                # From the original simulation clock, not estimated from GPS.
+                gap = round((seconds-progress*leader_duration)*1000) if seconds and same_lap else None
+                records.append(RawEvent("timing", base | {
+                    "lap_number": completed+1, "completed_laps": completed,
+                    "position": ranking.index(number)+1 if seconds else None,
+                    "last_lap_ms": lap_ms, "best_lap_ms": lap_ms,
+                    "sector_1_ms": lap_ms//3 if lap_ms else None,
+                    "sector_2_ms": lap_ms//3 if lap_ms else None,
+                    "sector_3_ms": lap_ms-2*(lap_ms//3) if lap_ms else None,
+                    "gap_to_leader_ms": gap,
+                }))
     return ReplaySource(manifest, records, mode=SourceMode.FIXTURE, speed=speed)
