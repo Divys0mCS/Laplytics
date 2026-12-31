@@ -142,3 +142,9 @@ reports recovery/ingestion counters. It is not an active F1 live feed and
 is not started by FastAPI. Historical routes and storage are unchanged.
 See [live telemetry development](docs/live-telemetry.md) for verification,
 provider approvals, migration safeguards and the remaining live milestones.
+
+### Phase 3 — synthetic live streaming (development only)
+
+See [live streaming protocol and local acceptance](docs/live-streaming.md)
+for the opt-in WebSocket fixture, resume semantics, diagnostics and limitations.
+The historical explorer and production read-only API remain unchanged.
