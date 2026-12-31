@@ -155,3 +155,14 @@ See [live dashboard guide](docs/live-dashboard.md). The local feature flag
 exposes a separate 36-second synthetic circuit fixture and a responsive
 dashboard with timing, position, telemetry traces, analytics and reconnect.
 No live F1 feed is connected.
+
+### Phase 7 — private operator staging
+
+See [private live connectivity](docs/live-stage.md) for the isolated local
+dashboard, authorized-source prerequisites and real-data validation gates.
+
+### Phase 8 — synthetic reliability and recovery
+
+See [live reliability](docs/live-reliability.md) for the accelerated load
+harness, wall-clock interactive soak, CI evidence, health diagnostics and
+local troubleshooting. No active real F1 feed or model has been verified.
