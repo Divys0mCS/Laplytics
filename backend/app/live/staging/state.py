@@ -122,6 +122,6 @@ class StageState:
                              "peak_speed":max(speed,default=None),"mean_throttle":mean(throttle) if throttle else None,
                              "brake_sample_percent":100*sum(brake)/len(brake) if brake else None,
                              "aligned_speed_delta":delta,"current":fresh(latest)},
-                "diagnostics":asdict(self.report)|{"accepted":self.accepted,"duplicates":self.duplicates,
+                "diagnostics":self.report.diagnostics()|{"accepted":self.accepted,"duplicates":self.duplicates,
                     "conflicts":self.conflicts,"stale":self.stale,
                     "last_receipt_age_ms":age(self.last_receipt) if self.last_receipt else None}}
