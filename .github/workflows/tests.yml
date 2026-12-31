@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Stacked phase PRs are tested against their immediate predecessor.
+    branches: [main, "phase-*", "fix/ci-baseline"]
   workflow_dispatch:
 
 jobs:
