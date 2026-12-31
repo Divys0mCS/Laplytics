@@ -50,3 +50,13 @@ invalid events are counted and isolated, sink failures propagate. Session and
 driver scope is checked before accepting a normalized observation. Access
 policy is enforced before opening a source. The historical API never starts
 this worker automatically.
+
+## P2.5: validation and deduplication
+
+Normalize `car_data` and `location` separately; reject non-finite numbers,
+invalid gear/brake/control values, invalid timestamps and mismatched identities.
+Car and position samples can arrive out of order and retain their original UTC
+observation times. The bounded nonpersistent sink classifies repeated evidence
+as duplicates and conflicting observations as conflicts, preserving the first
+record. It fails rather than evicting identity history. Persistent idempotency
+is handled by the database in P2.6.
