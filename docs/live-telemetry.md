@@ -33,3 +33,11 @@ Historical `app.schemas.canonical_telemetry.TelemetrySample` stays unchanged;
 conversion into it will require explicit identity reconciliation and validated
 alignment. Conflicting corrections to a source record must be reported, not
 silently overwrite evidence.
+
+## P2.3: discovery
+
+Discovery consumes session and driver metadata snapshots using explicit provider
+keys or a uniquely active UTC window. Ambiguous windows and conflicting car
+identities fail closed. Fixture discovery is independent of network access;
+a future approved provider transport can supply the same snapshots. No driver
+name or car number is treated as a historical database ID.
