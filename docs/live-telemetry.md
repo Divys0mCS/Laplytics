@@ -20,3 +20,16 @@ Open questions before a real-provider run: subscription and terms evidence,
 allowed audiences, storage/retention, provider credentials, retry/rate policy,
 source timestamp/position units and a supported session to validate. The test
 fixture implementation does not represent real F1 data.
+
+## P2.2: provider-scoped observation contract
+
+`app.live.contracts.LiveObservation` (version 1) separates provider session
+keys and car numbers from internal RacePulse IDs. UTC observation and receipt
+times are separate; source, session, driver, topic and observation timestamp
+form a stable record ID. Car and location events retain their own timestamps.
+Missing channels remain null; binary brake state is not analog brake pressure.
+Coordinates remain provider-frame raw units until a calibrated mapping exists.
+Historical `app.schemas.canonical_telemetry.TelemetrySample` stays unchanged;
+conversion into it will require explicit identity reconciliation and validated
+alignment. Conflicting corrections to a source record must be reported, not
+silently overwrite evidence.
