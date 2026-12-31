@@ -72,3 +72,14 @@ production dialect; SQLite is only used for isolated unit tests. Do not run
 this migration against Neon until staging/backup review. Downgrade would drop
 live evidence; export it before rollback. Historical lap and trace tables are
 not altered; reconciliation into completed historical laps is future work.
+
+## P2.7: replay source
+
+`backend/data/live/synthetic_session.json` contains original fabricated test
+observations (two fictitious drivers, seven deliveries including a duplicate).
+`ReplaySource` orders by source time and schedules relative to monotonic time;
+`speed=0` runs immediately, `speed=1` preserves recorded timing. Limits bound
+file and event count. The synthetic mode only accepts the bundled fixture;
+external real-record replay requires explicit documented source permission.
+The recorded session does not appear in the historical explorer without an
+explicit, validated identity reconciliation step.

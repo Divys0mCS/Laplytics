@@ -1,0 +1,14 @@
+{
+  "source": "fixture:synthetic-session-v1",
+  "sessions": [{"session_key": 1, "meeting_key": 1, "session_name": "Synthetic practice", "date_start": "2026-01-01T10:00:00Z", "date_end": "2026-01-01T10:05:00Z"}],
+  "drivers": [{"session_key": 1, "driver_number": 11, "full_name": "Fixture Alpha", "name_acronym": "ALP"}, {"session_key": 1, "driver_number": 22, "full_name": "Fixture Beta", "name_acronym": "BET"}],
+  "events": [
+    {"topic":"car_data","payload":{"session_key":1,"driver_number":11,"date":"2026-01-01T10:00:00Z","speed":120,"throttle":80,"brake":0,"n_gear":3,"rpm":7000}},
+    {"topic":"location","payload":{"session_key":1,"driver_number":11,"date":"2026-01-01T10:00:00.125Z","x":0,"y":0,"z":0}},
+    {"topic":"car_data","payload":{"session_key":1,"driver_number":22,"date":"2026-01-01T10:00:00.250Z","speed":110,"throttle":72,"brake":0,"n_gear":3,"rpm":6900}},
+    {"topic":"car_data","payload":{"session_key":1,"driver_number":11,"date":"2026-01-01T10:00:00.500Z","speed":136,"throttle":100,"brake":0,"n_gear":4,"rpm":8000}},
+    {"topic":"location","payload":{"session_key":1,"driver_number":22,"date":"2026-01-01T10:00:00.375Z","x":-5,"y":10}},
+    {"topic":"car_data","payload":{"session_key":1,"driver_number":11,"date":"2026-01-01T10:00:00.500Z","speed":136,"throttle":100,"brake":0,"n_gear":4,"rpm":8000}},
+    {"topic":"car_data","payload":{"session_key":1,"driver_number":22,"date":"2026-01-01T10:00:01Z","speed":90,"throttle":0,"brake":100,"n_gear":2,"rpm":6000}}
+  ]
+}
