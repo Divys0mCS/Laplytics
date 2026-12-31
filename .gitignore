@@ -215,3 +215,7 @@ racepulse.sqlite3
 # Local agent/tooling caches
 .freebuff/
 backend/browser-evidence/
+
+# Private historical pace research exports and reports (never commit real data)
+**/data/private/
+**/private-research/
