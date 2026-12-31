@@ -2,6 +2,7 @@ import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
 import {drawCharts} from "./live-charts.mjs";
 import {timingRows, lapTime, gapTime} from "./live-timing.mjs";
 import {summarizeCar,compareDrivers} from "./live-analytics.mjs";
+import {LiveConnection} from "./live-connection.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
@@ -10,13 +11,13 @@ const state = new LiveState(SESSION_KEY);
 let circuit = null;
 const availability = $("live-availability");
 const connect = $("connect-stream"), disconnect = $("disconnect-stream");
-let socket = null, available = false, selected = null, reference = null, queued = false;
+let available = false, selected = null, reference = null, queued = false;
 const value = (v, digits=0) => Number.isFinite(v) ? v.toFixed(digits) : "—";
 const text = (id, v) => { $(id).textContent = v; };
-const setConnection = (label, kind) => {
-  text("connection-state", label); $("connection-state").dataset.state = kind;
-  connect.disabled = !available || socket !== null; disconnect.disabled = socket === null;
-};
+const controller = new LiveConnection({state,base:location.href,onFrame:schedule,onChange:({label,kind,active})=>{
+  text("connection-state",label);$("connection-state").dataset.state=kind;
+  connect.disabled=!available||active;disconnect.disabled=!active;
+}});
 function render() {
   const manifest = state.manifest, drivers = manifest?.drivers || [];
   text("session-name", manifest?.session.name ?? "Awaiting session");
@@ -85,6 +86,7 @@ async function check() {
   $("check-availability").disabled = true;
   try {
     const response = await fetch("/api/v1/live/sessions/"+SESSION_KEY+"/health", {cache:"no-store"});
+    if (!response.ok && response.status!==404) throw new Error("Unavailable");
     available = response.ok && (await response.json()).mode === "fixture";
     if (available) {
       const geometry = await fetch("/api/v1/live/sessions/"+SESSION_KEY+"/circuit", {cache:"no-store"});
@@ -94,32 +96,13 @@ async function check() {
     availability.textContent = available ? "Synthetic replay available. Connect to begin or join the session." :
       "Live replay is disabled on this deployment. Historical telemetry is available.";
   } catch { available = false; availability.textContent = "Could not check stream availability. Try again."; }
-  finally { $("check-availability").disabled = false; connect.disabled = !available || socket !== null; }
+  finally { $("check-availability").disabled = false; connect.disabled = !available || controller.active; }
 }
-function start() {
-  if (socket || !available) return;
-  const url = new URL("/api/v1/live/sessions/"+SESSION_KEY+"/ws", location.href);
-  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  const current = new WebSocket(url); socket = current;
-  setConnection("Connecting…","idle");
-  current.onopen = () => { if (socket === current) setConnection("Connected","connected"); };
-  current.onmessage = event => {
-    if (socket !== current) return;
-    try { state.apply(JSON.parse(event.data)); schedule(); }
-    catch { socket = null; current.close(); setConnection("Protocol error","error"); }
-  };
-  current.onclose = () => {
-    if (socket !== current) return;
-    socket = null; state.interrupted();
-    setConnection(state.status === "completed" ? "Replay complete" : "Disconnected","idle");
-  };
-  current.onerror = () => { if (socket === current) setConnection("Connection error","error"); };
-}
-connect.addEventListener("click",start);
-disconnect.addEventListener("click", () => { const current = socket; socket = null; current?.close(); state.interrupted(); setConnection("Disconnected","idle"); });
+connect.addEventListener("click",()=>{if(available)controller.start();});
+disconnect.addEventListener("click",()=>controller.stop());
 $("check-availability").addEventListener("click",check);
 $("selected-driver").addEventListener("change",e => { selected = Number(e.target.value); schedule(); });
-window.addEventListener("pagehide", () => socket?.close());
+window.addEventListener("pagehide", () => controller.stop());
 const resize = new ResizeObserver(schedule);
 resize.observe($("circuit-map")); resize.observe($("live-traces"));
 $("chart-window").addEventListener("change",schedule);
