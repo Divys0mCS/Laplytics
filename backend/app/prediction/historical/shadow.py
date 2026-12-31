@@ -9,8 +9,8 @@ from itertools import groupby
 from statistics import mean
 
 from app.prediction.historical.dataset import Dataset, Lap
-from app.prediction.historical.features import causal_history, split_events, vector
-from app.prediction.historical.model import Result
+from app.prediction.historical.features import causal_history, examples, split_events, vector
+from app.prediction.historical.model import Result, predictions
 from app.prediction.historical.monitor import Monitor
 from app.prediction.historical.provenance import require_same_corpus
 
@@ -20,6 +20,7 @@ class Forecast:
     target: int
     as_of: datetime
     baseline_ms: int
+    recent_mean_ms: float
     estimate_ms: float
 
 
@@ -27,6 +28,7 @@ class ShadowDriver:
     def __init__(self, result: Result, kind: str, monitor: Monitor):
         self.result,self.kind,self.monitor=result,kind,monitor
         self.latest=0
+        self.superseded=0
         self.reports: dict[int,Lap]={}
         self.pending: Forecast | None=None
         self.scope: tuple[int,int] | None=None
@@ -51,6 +53,7 @@ class ShadowDriver:
                 settled=(self.pending,actual)
                 self.pending=None
             elif newest.lap_number>self.pending.target:
+                self.superseded+=1
                 self.pending=None
         for row in reports:
             if row.lap_number>=max(self.latest,newest.lap_number)-2:
@@ -71,7 +74,7 @@ class ShadowDriver:
             estimate=self.result.candidate.estimate(vector(history),self.kind)
             if estimate is None:
                 return "out_of_domain",None
-            return "estimated",Forecast(self.latest+1,now,history[-1],estimate)
+            return "estimated",Forecast(self.latest+1,now,history[-1],mean(history),estimate)
         self.pending=self.monitor.timed(operation)
         return settled
 
@@ -84,11 +87,13 @@ def replay_holdout(data: Dataset,result: Result) -> dict:
                    key=lambda r:(r.available_at,r.session_key,r.driver_number,r.lap_number))
     monitor=Monitor()
     drivers={}
-    baseline_errors,model_errors=[],[]
+    baseline_errors,recent_errors,model_errors=[],[],[]
     excluded,covered=0,0
     for key,group in groupby(reports,key=lambda r:(r.available_at,r.session_key,r.driver_number)):
         _,session,driver=key
-        stream=drivers.setdefault((session,driver),ShadowDriver(result,sessions[session].kind,monitor))
+        stream=drivers.get((session,driver))
+        if stream is None:
+            stream=drivers[(session,driver)]=ShadowDriver(result,sessions[session].kind,monitor)
         settled=stream.apply(tuple(group))
         if settled:
             forecast,actual=settled
@@ -97,11 +102,20 @@ def replay_holdout(data: Dataset,result: Result) -> dict:
                 excluded+=1
                 continue
             baseline_errors.append(abs(forecast.baseline_ms-actual.duration_ms))
+            recent_errors.append(abs(forecast.recent_mean_ms-actual.duration_ms))
             error=abs(forecast.estimate_ms-actual.duration_ms)
             model_errors.append(error)
             covered+=result.radius_ms is not None and error<=result.radius_ms
-    return {"monitor":monitor.summary(),"scored":len(model_errors),"excluded_after_receipt":excluded,
-            "pending_at_end":sum(s.pending is not None for s in drivers.values()),
+    monitoring = monitor.summary()
+    pending = sum(s.pending is not None for s in drivers.values())
+    superseded = sum(s.superseded for s in drivers.values())
+    supported = len(predictions(result.candidate, examples(data, split.holdout).rows))
+    return {"monitor":monitoring,"scored":len(model_errors),"excluded_after_receipt":excluded,
+            "pending_at_end":pending, "superseded_unscored":superseded,
+            "forecast_accounting_passed":monitoring["outcomes"]["estimated"] == len(model_errors) + excluded + pending + superseded,
+            "batch_supported_examples":supported,
+            "scored_fraction_of_batch_supported":len(model_errors)/supported if supported else None,
             "baseline_mae_ms":mean(baseline_errors) if baseline_errors else None,
+            "recent_mean_mae_ms":mean(recent_errors) if recent_errors else None,
             "model_mae_ms":mean(model_errors) if model_errors else None,
             "interval_coverage":covered/len(model_errors) if model_errors else None}
