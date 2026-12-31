@@ -2,6 +2,7 @@
 import asyncio
 from dataclasses import dataclass
 from time import monotonic
+from datetime import datetime,timezone
 
 from app.live.access import SourceMode
 from app.live.staging.config import StageConfig
@@ -19,6 +20,12 @@ class StageReport:
     elapsed_seconds: float = 0.0
 
 
+def run_budget_seconds(config: StageConfig,requested: float,now: datetime) -> float:
+    if config.mode==SourceMode.PROVIDER:
+        return min(requested,max(0,(config.manifest.session.ends_at-now).total_seconds()))
+    return requested
+
+
 async def run_stage(config: StageConfig,source_factory,consume,on_gap,report: StageReport,
                     *,max_retries=3,max_seconds=21600,sleep=asyncio.sleep):
     if report.status!="idle" or not 0<=max_retries<=5 or not 0<max_seconds<=21600:
@@ -26,7 +33,11 @@ async def run_stage(config: StageConfig,source_factory,consume,on_gap,report: St
     start=monotonic()
     try:
         config.require()
-        async with asyncio.timeout(max_seconds):
+        budget=run_budget_seconds(config,max_seconds,datetime.now(timezone.utc))
+        if budget<=0:
+            report.status="stopped"
+            return
+        async with asyncio.timeout(budget):
             while True:
                 report.attempts+=1
                 report.status="connecting"
