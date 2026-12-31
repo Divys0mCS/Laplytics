@@ -1,4 +1,5 @@
 import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
+import {drawCharts} from "./live-charts.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
@@ -49,6 +50,9 @@ function render() {
   const markers=mapMarkers(state,circuit);
   text("map-status", !circuit ? "Circuit geometry unavailable." : markers.length ? circuit.name + " · Latest positions, not interpolated" : circuit.name + " · Awaiting matching position samples");
   $("map-legend").replaceChildren(...markers.map(m=>{const span=document.createElement("span");span.textContent=m.label+" #"+m.driver;span.style.borderLeftColor=m.color;return span;}));
+  drawCharts($("live-traces"),state,selected,Number($("chart-window").value));
+  const samples=state.samples(selected,"car_data");
+  text("trace-coverage", samples.length ? samples.length+" retained car samples · Source session seconds · Missing readings break traces" : "No samples received.");
   text("car-observed", observation ? "Source observation: " + observation.observed_at : "No car observation received.");
 }
 function schedule() {
@@ -93,5 +97,7 @@ disconnect.addEventListener("click", () => { const current = socket; socket = nu
 $("check-availability").addEventListener("click",check);
 $("selected-driver").addEventListener("change",e => { selected = Number(e.target.value); schedule(); });
 window.addEventListener("pagehide", () => socket?.close());
-new ResizeObserver(schedule).observe($("circuit-map"));
+const resize = new ResizeObserver(schedule);
+resize.observe($("circuit-map")); resize.observe($("live-traces"));
+$("chart-window").addEventListener("change",schedule);
 render(); check();
