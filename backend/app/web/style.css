@@ -76,3 +76,12 @@ button:not(:disabled):hover { background: #20374b; }
 }
 
 #lap-filter::placeholder { color: #a9bcd0; }
+
+.mode-nav { display: flex; gap: .25rem; flex-wrap: wrap; align-items: center; }
+.mode-nav a { padding: .55rem .85rem; border: 1px solid transparent; border-radius: .35rem; color: #b9cadd; text-decoration: none; font-size: .9rem; }
+.mode-nav a[aria-current="page"] { border-color: #435a72; color: #f4f8fe; background: #172637; }
+.mode-nav a:hover { color: #fff; background: #172637; }
+@media (max-width: 530px) {
+  header { flex-wrap: wrap; gap: .55rem; }
+  .workspace-name { display: none; }
+}

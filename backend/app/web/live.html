@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Live Telemetry</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/live.css">
+<script type="module" src="/live.js"></script>
+</head>
+<body class="live-page">
+<header>
+  <div class="brand"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Telemetry</span></div>
+  <nav class="mode-nav" aria-label="Workspace"><a href="/">Historical</a><a href="/live.html" aria-current="page">Live telemetry</a></nav>
+</header>
+<main>
+  <div class="live-heading">
+    <div><h1>Live telemetry</h1><p id="live-source">Synthetic replay only · Not an actual F1 session</p></div>
+    <div class="live-actions"><span id="connection-state" data-state="idle" role="status">Disconnected</span><button id="connect-stream" type="button" disabled>Connect replay</button><button id="disconnect-stream" type="button" disabled>Disconnect</button></div>
+  </div>
+  <div class="live-info"><p id="live-availability" role="status">Checking stream availability…</p><button id="check-availability" type="button">Check availability</button></div>
+  <div class="live-session"><div><span>Session</span><strong id="session-name">Awaiting session</strong></div><div><span>Replay status</span><strong id="session-status">—</strong></div><div><span>Source session time</span><strong id="session-clock">—</strong></div><div><span>Stream sequence</span><strong id="stream-sequence">—</strong></div></div>
+  <div class="live-workspace">
+    <section class="live-panel" aria-labelledby="drivers-title">
+      <h2 id="drivers-title">Timing tower</h2><p class="panel-note">Simulated standings · Select a driver</p>
+      <div class="live-table-wrap"><table><thead><tr><th scope="col">Pos</th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th><th scope="col">Last</th><th scope="col">Best</th></tr></thead><tbody id="driver-rows"><tr><td colspan="6">Awaiting telemetry</td></tr></tbody></table></div>
+    </section>
+    <section class="live-panel circuit-panel" aria-labelledby="circuit-title">
+      <div class="panel-heading"><h2 id="circuit-title">Circuit map</h2><span class="map-kind">Synthetic geometry</span></div>
+      <canvas id="circuit-map" role="img" aria-label="Synthetic circuit and latest reported driver positions"></canvas>
+      <p id="map-status">Awaiting circuit metadata.</p><div id="map-legend" aria-label="Driver positions"></div>
+    </section>
+    <section class="live-panel telemetry-panel" aria-labelledby="telemetry-title">
+      <div class="panel-heading"><h2 id="telemetry-title">Car telemetry</h2><label>Driver<select id="selected-driver" disabled><option>Awaiting session</option></select></label></div>
+      <div class="metrics-grid">
+        <div class="metric"><span>Speed</span><strong id="metric-speed">—</strong><span>km/h</span></div>
+        <div class="metric"><span>Throttle</span><strong id="metric-throttle">—</strong><span>%</span></div>
+        <div class="metric"><span>Brake</span><strong id="metric-brake">—</strong><span>binary state</span></div>
+        <div class="metric"><span>Gear</span><strong id="metric-gear">—</strong><span>gear</span></div>
+        <div class="metric"><span>Engine speed</span><strong id="metric-rpm">—</strong><span>rpm</span></div>
+      </div>
+      <p id="car-observed">No car observation received.</p>
+      <div class="sector-strip" aria-label="Selected driver last completed lap sectors">
+        <div><span>Last lap S1</span><strong id="sector-one">—</strong></div>
+        <div><span>Last lap S2</span><strong id="sector-two">—</strong></div>
+        <div><span>Last lap S3</span><strong id="sector-three">—</strong></div>
+      </div>
+      <div class="panel-heading chart-heading"><h3>Telemetry traces</h3><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
+      <canvas id="live-traces" role="img" aria-label="Speed, throttle, brake, engine speed and gear against source session time"></canvas>
+      <p id="trace-coverage">No samples received.</p>
+    </section>
+    <section class="live-panel analytics-panel" aria-labelledby="analytics-title">
+      <div class="panel-heading"><h2 id="analytics-title">Performance analysis</h2><label>Reference driver<select id="reference-driver" disabled><option>None</option></select></label></div>
+      <div class="analytics-grid">
+        <div><span>Mean speed</span><strong id="mean-speed">—</strong><small>km/h · sample mean</small></div>
+        <div><span>Peak speed</span><strong id="peak-speed">—</strong><small>km/h · observed</small></div>
+        <div><span>Mean throttle</span><strong id="mean-throttle">—</strong><small>% · sample mean</small></div>
+        <div><span>Brake samples</span><strong id="brake-samples">—</strong><small>% active · not elapsed time</small></div>
+        <div><span>Speed Δ vs reference</span><strong id="speed-delta">—</strong><small>km/h · aligned samples</small></div>
+        <div><span>Best lap Δ vs reference</span><strong id="best-delta">—</strong><small>seconds · reported laps</small></div>
+      </div>
+      <p id="analytics-coverage">No analytics coverage.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
