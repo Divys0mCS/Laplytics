@@ -48,6 +48,16 @@
       <div class="panel-heading chart-heading"><h3>Telemetry traces</h3><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
       <canvas id="live-traces" role="img" aria-label="Speed, throttle, brake, engine speed and gear against source session time"></canvas>
       <p id="trace-coverage">No samples received.</p>
+      <div class="panel-heading chart-heading"><h3>Performance analysis</h3><label>Reference driver<select id="reference-driver" disabled><option>None</option></select></label></div>
+      <div class="analytics-grid">
+        <div><span>Mean speed</span><strong id="mean-speed">—</strong><small>km/h · sample mean</small></div>
+        <div><span>Peak speed</span><strong id="peak-speed">—</strong><small>km/h · observed</small></div>
+        <div><span>Mean throttle</span><strong id="mean-throttle">—</strong><small>% · sample mean</small></div>
+        <div><span>Brake samples</span><strong id="brake-samples">—</strong><small>% active · not elapsed time</small></div>
+        <div><span>Speed Δ vs reference</span><strong id="speed-delta">—</strong><small>km/h · aligned samples</small></div>
+        <div><span>Best lap Δ vs reference</span><strong id="best-delta">—</strong><small>seconds · reported laps</small></div>
+      </div>
+      <p id="analytics-coverage">No analytics coverage.</p>
     </section>
   </div>
 </main>

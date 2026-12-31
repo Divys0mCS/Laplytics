@@ -1,6 +1,7 @@
 import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
 import {drawCharts} from "./live-charts.mjs";
 import {timingRows, lapTime, gapTime} from "./live-timing.mjs";
+import {summarizeCar,compareDrivers} from "./live-analytics.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
@@ -9,7 +10,7 @@ const state = new LiveState(SESSION_KEY);
 let circuit = null;
 const availability = $("live-availability");
 const connect = $("connect-stream"), disconnect = $("disconnect-stream");
-let socket = null, available = false, selected = null, queued = false;
+let socket = null, available = false, selected = null, reference = null, queued = false;
 const value = (v, digits=0) => Number.isFinite(v) ? v.toFixed(digits) : "—";
 const text = (id, v) => { $(id).textContent = v; };
 const setConnection = (label, kind) => {
@@ -56,6 +57,25 @@ function render() {
   drawCharts($("live-traces"),state,selected,Number($("chart-window").value));
   const samples=state.samples(selected,"car_data");
   text("trace-coverage", samples.length ? samples.length+" retained car samples · Source session seconds · Missing readings break traces" : "No samples received.");
+  const refSelect=$("reference-driver"), refDrivers=drivers.filter(d=>d.driver_number!==selected);
+  const refSignature=refDrivers.map(d=>d.driver_number+":"+d.name).join("|");
+  if(!refDrivers.some(d=>d.driver_number===reference))reference=refDrivers[0]?.driver_number??null;
+  if(refSelect.dataset.signature!==refSignature){
+    refSelect.replaceChildren(...refDrivers.map(d=>new Option(d.name+" #"+d.driver_number,d.driver_number)));
+    if(!refDrivers.length)refSelect.add(new Option("None"));
+    refSelect.dataset.signature=refSignature;
+  }
+  refSelect.disabled=!refDrivers.length;if(reference!==null)refSelect.value=String(reference);
+  const windowSeconds=Number($("chart-window").value);
+  const analysis=summarizeCar(samples,state.lastObserved??0,windowSeconds);
+  const comparison=compareDrivers(state,selected,reference);
+  const signed=(v,digits=1)=>Number.isFinite(v)?(v>0?"+":"")+v.toFixed(digits):"—";
+  text("mean-speed",value(analysis.meanSpeed,1));text("peak-speed",value(analysis.peakSpeed,1));
+  text("mean-throttle",value(analysis.meanThrottle,1));text("brake-samples",value(analysis.brakeSamplePercent,1));
+  text("speed-delta",signed(comparison.speedDelta));text("best-delta",signed(comparison.bestLapDeltaMs==null?null:comparison.bestLapDeltaMs/1000,3));
+  text("analytics-coverage",analysis.sampleCount?windowSeconds+" s window · "+analysis.sampleCount+" car samples · "+
+    analysis.speedCount+" speed / "+analysis.throttleCount+" throttle / "+analysis.brakeCount+" brake measurements":
+    "No analytics coverage.");
   text("car-observed", observation ? "Source observation: " + observation.observed_at : "No car observation received.");
 }
 function schedule() {
@@ -103,4 +123,5 @@ window.addEventListener("pagehide", () => socket?.close());
 const resize = new ResizeObserver(schedule);
 resize.observe($("circuit-map")); resize.observe($("live-traces"));
 $("chart-window").addEventListener("change",schedule);
+$("reference-driver").addEventListener("change",e=>{reference=Number(e.target.value);schedule();});
 render(); check();
