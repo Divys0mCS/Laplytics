@@ -41,3 +41,12 @@ keys or a uniquely active UTC window. Ambiguous windows and conflicting car
 identities fail closed. Fixture discovery is independent of network access;
 a future approved provider transport can supply the same snapshots. No driver
 name or car number is treated as a historical database ID.
+
+## P2.4: ingestion lifecycle
+
+The async `LiveSource` and `ObservationSink` interfaces are transport-agnostic.
+One pending read, bounded batches and timed flushes keep the pipeline bounded;
+invalid events are counted and isolated, sink failures propagate. Session and
+driver scope is checked before accepting a normalized observation. Access
+policy is enforced before opening a source. The historical API never starts
+this worker automatically.
