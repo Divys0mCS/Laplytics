@@ -85,7 +85,7 @@ def examples(data: Dataset, meetings: frozenset[int]) -> Examples:
             streams.setdefault((lap.session_key,lap.driver_number),{})[lap.lap_number]=lap
     rows=[]
     quality,history,late=0,0,0
-    for (session,driver),reports in streams.items():
+    for (session,driver),reports in sorted(streams.items()):
         meta=sessions[session]
         for number,target in sorted(reports.items()):
             if target.quality!="clean":

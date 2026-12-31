@@ -5,6 +5,7 @@ from statistics import median
 from app.prediction.historical.dataset import Dataset
 from app.prediction.historical.features import examples, split_events
 from app.prediction.historical.model import Result, metric_summary, predictions
+from app.prediction.historical.provenance import require_same_corpus
 
 
 def driver_pace(data: Dataset) -> tuple[dict,...]:
@@ -24,6 +25,7 @@ def driver_pace(data: Dataset) -> tuple[dict,...]:
 
 def breakdown(data: Dataset,result: Result) -> dict:
     """Report holdout variability by session type and anonymized event aggregates."""
+    require_same_corpus(data, result.classification, result.corpus_fingerprint)
     split=split_events(data)
     rows=examples(data,split.holdout).rows
     per_kind={}

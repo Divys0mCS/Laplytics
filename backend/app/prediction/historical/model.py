@@ -9,6 +9,7 @@ from typing import Sequence
 
 from app.prediction.historical.dataset import Dataset
 from app.prediction.historical.features import Example, Examples, FEATURES, examples, split_events
+from app.prediction.historical.provenance import corpus_fingerprint
 from app.prediction.evaluation import evaluate
 from app.prediction.features import Example as MetricExample
 
@@ -39,6 +40,7 @@ class Result:
     radius_ms: float | None
     gate_passed: bool
     classification: str
+    corpus_fingerprint: str
     report: dict
 
 
@@ -95,10 +97,11 @@ def qualify(data: Dataset) -> Result:
         return {"considered":group.considered,"examples":len(group.rows),
                 "excluded_quality":group.excluded_quality,"excluded_history":group.excluded_history,
                 "excluded_late":group.excluded_late}
-    report={"classification":data.classification,"model":"historical-residual-ridge-v1",
+    fingerprint = corpus_fingerprint(data)
+    report={"classification":data.classification,"corpus_fingerprint":fingerprint,"model":"historical-residual-ridge-v1",
             "partition_event_counts":[len(split.train),len(split.calibration),len(split.holdout)],
             "train":counts(train),"calibration":counts(cal)|cal_metrics,"holdout":counts(test)|test_metrics,
             "interval":{"nominal_coverage":COVERAGE,"radius_ms":radius,"holdout_coverage":coverage},
             "research_gate_passed":not reasons,"gate_reasons":reasons,"production_approved":False,
             "scope":"conditional on clean target reports and in-domain histories"}
-    return Result(model,radius,not reasons,data.classification,report)
+    return Result(model,radius,not reasons,data.classification,fingerprint,report)
