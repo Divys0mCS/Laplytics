@@ -59,6 +59,9 @@ async def run():
                     await page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth")
                     await page.screenshot(path=str(evidence/"stage-mobile.png"),full_page=True)
                     await expect(page.locator("#state")).to_have_text("completed",timeout=20000)
+                    await expect(page.locator("#stop-reason")).to_have_text("Source finished")
+                    await expect(page.locator("#received")).not_to_have_text("—")
+                    await expect(page.locator("#elapsed")).not_to_have_text("—")
                     assert not errors,errors
                 except Exception:
                     print("Stage browser page errors:",errors)
