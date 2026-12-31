@@ -68,7 +68,8 @@ class SnapshotFrame(Frame):
 
 class ResumeFrame(Frame):
     type: Literal["resume"] = "resume"
-    # The server will replay only matching observations after this cursor.
+    # cursor is the high-water mark, not yet acknowledged. The following
+    # bootstrap observations and final status frame must be applied in order.
     after: Sequence
     status: StreamStatus
 

@@ -3,7 +3,7 @@ import asyncio
 from dataclasses import dataclass, field
 
 from app.live.contracts import LiveObservation
-from app.live.stream_contract import ObservationFrame, StatusFrame, StreamFrame, StreamStatus, Topic
+from app.live.stream_contract import Cursor, ObservationFrame, ResumeFrame, StatusFrame, StreamFrame, StreamStatus, Topic
 from app.live.stream_state import StreamState
 
 
@@ -61,17 +61,30 @@ class StreamBroker:
     def client_count(self):
         return len(self._clients)
 
-    def subscribe(self, selection: Selection) -> tuple[Subscription, list[StreamFrame]]:
+    def subscribe(self, selection: Selection, after: Cursor | None = None) -> tuple[Subscription, list[StreamFrame]]:
         selection.validate(self.state)
         if self.client_count >= self.max_clients:
             raise StreamCapacity("Stream client limit reached")
-        snapshot = self.state.snapshot()
-        snapshot = snapshot.model_copy(update={
-            "observations": [f for f in snapshot.observations if selection.matches(f)]
-        })
+        # Capture the bootstrap and register atomically: no await between them.
+        # Global sequence gaps are valid when a subscription filters records.
+        state = self.state
+        floor = state.history[0].cursor.sequence - 1 if state.history else state.sequence
+        if (after is not None and after.epoch == state.epoch
+            and floor <= after.sequence <= state.sequence):
+            initial: list[StreamFrame] = [ResumeFrame(**state.scope, cursor=state.cursor,
+                after=after.sequence, status=state.status)]
+            initial.extend(f for f in state.history
+                           if f.cursor.sequence > after.sequence and selection.matches(f))
+            # A status frame closes the bootstrap barrier, including an empty replay.
+            initial.append(StatusFrame(**state.scope, cursor=state.cursor, status=state.status))
+        else:
+            snapshot = state.snapshot()
+            initial = [snapshot.model_copy(update={
+                "observations": [f for f in snapshot.observations if selection.matches(f)]
+            })]
         sub = Subscription(selection, asyncio.Queue(maxsize=self.queue_size))
         self._clients.add(sub)
-        return sub, [snapshot]
+        return sub, initial
 
     def unsubscribe(self, subscription: Subscription):
         self._clients.discard(subscription)
