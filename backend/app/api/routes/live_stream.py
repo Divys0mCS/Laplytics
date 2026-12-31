@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 
 from app.config.settings import settings
 from app.live.stream_broker import Selection, StreamCapacity
+from app.live.dashboard_fixture import SESSION_KEY, circuit_geometry, dashboard_source
 from app.live.stream_contract import Cursor, HeartbeatFrame
 from app.live.stream_runtime import FixtureRuntime
 
@@ -17,6 +18,10 @@ HEARTBEAT_INTERVAL = 10.0
 
 def enabled() -> bool:
     return settings.enable_live_fixture and settings.environment in {"development", "test"}
+
+
+def runtime_key(session_key: int):
+    return {1: "live_runtime", SESSION_KEY: "dashboard_runtime"}.get(session_key)
 
 
 def origin_allowed(socket: WebSocket) -> bool:
@@ -85,7 +90,8 @@ async def _receive_disconnect(socket):
 
 @router.websocket("/sessions/{session_key}/ws")
 async def live_session(socket: WebSocket, session_key: int):
-    if not enabled() or session_key != 1 or not origin_allowed(socket):
+    key = runtime_key(session_key)
+    if not enabled() or key is None or not origin_allowed(socket):
         await socket.close(code=1008)
         return
     try:
@@ -94,13 +100,13 @@ async def live_session(socket: WebSocket, session_key: int):
         await socket.close(code=1008)
         return
     # Lazily create state only inside the ASGI lifecycle, after policy checks.
-    if not hasattr(socket.app.state, "live_runtime"):
+    if not hasattr(socket.app.state, key):
         await socket.close(code=1013)
         return
-    runtime = socket.app.state.live_runtime
+    runtime = getattr(socket.app.state, key)
     if runtime is None:
-        runtime = FixtureRuntime()
-        socket.app.state.live_runtime = runtime
+        runtime = FixtureRuntime() if session_key == 1 else FixtureRuntime(source=dashboard_source())
+        setattr(socket.app.state, key, runtime)
     broker = runtime.broker
     if runtime.active_sockets >= broker.max_clients:
         await socket.close(code=1013)
@@ -152,7 +158,19 @@ async def stream_health(request: Request):
     """No DB query, credentials, provider data or implicit producer start."""
     if not enabled():
         raise HTTPException(status_code=404, detail="Live fixture disabled")
-    runtime = getattr(request.app.state, "live_runtime", None)
+    return health_for(request, 1)
+
+
+@router.get("/sessions/{session_key}/health")
+async def session_health(request: Request, session_key: int):
+    return health_for(request, session_key)
+
+
+def health_for(request: Request, session_key: int):
+    key = runtime_key(session_key)
+    if not enabled() or key is None:
+        raise HTTPException(status_code=404, detail="Live fixture disabled or unknown session")
+    runtime = getattr(request.app.state, key, None)
     if runtime is None:
         return {"mode": "fixture", "status": "idle", "started": False}
     state = runtime.broker.state
@@ -161,3 +179,10 @@ async def stream_health(request: Request):
         "cursor": state.cursor.model_dump(mode="json"), "active_sockets": runtime.active_sockets,
         "ingestion": asdict(runtime.stats), "stream": runtime.broker.diagnostics(),
     }
+
+
+@router.get("/sessions/{session_key}/circuit")
+async def session_circuit(session_key: int):
+    if not enabled() or session_key != SESSION_KEY:
+        raise HTTPException(status_code=404, detail="Synthetic circuit unavailable")
+    return circuit_geometry()

@@ -31,10 +31,12 @@ class BroadcastSink:
 
 class FixtureRuntime:
     def __init__(self, *, speed: float = 0.25, history_size: int = 1024,
-                 queue_size: int = 128, max_clients: int = 32):
+                 queue_size: int = 128, max_clients: int = 32, source=None):
         self.policy = LiveAccessPolicy()
-        self.source = load_replay(FIXTURE_PATH, mode=SourceMode.FIXTURE, policy=self.policy,
-                                  session_key=1, speed=speed)
+        self.source = source if source is not None else load_replay(
+            FIXTURE_PATH, mode=SourceMode.FIXTURE, policy=self.policy, session_key=1, speed=speed)
+        if self.source.mode != SourceMode.FIXTURE or not self.source.manifest.session.source.startswith("fixture:"):
+            raise ValueError("FixtureRuntime accepts only synthetic sources")
         self.broker = StreamBroker(StreamState(self.source.manifest, self.source.mode,
             self.policy, history_size=history_size), queue_size=queue_size, max_clients=max_clients)
         self.stats = IngestionStats()

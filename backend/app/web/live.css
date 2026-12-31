@@ -28,3 +28,10 @@
 .metric strong { font-size:clamp(1.15rem,2.2vw,1.8rem); font-variant-numeric:tabular-nums; white-space:nowrap; }
 @media(max-width:900px) { .live-workspace { grid-template-columns:1fr; } .live-session { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:570px) { .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .live-session strong { font-size:.88rem; } }
+.circuit-panel { grid-column:2; grid-row:1; }
+.telemetry-panel { grid-column:2; }
+#circuit-map { height:clamp(230px,28vw,390px); background:radial-gradient(ellipse at center,#142b3a,#09121c); border:1px solid var(--line); border-radius:.45rem; margin-top:.8rem; }
+.map-kind,#map-status { color:var(--muted); font-size:.8rem; }
+#map-legend { display:flex; flex-wrap:wrap; gap:.6rem; }
+#map-legend span { font-size:.8rem; border-left:3px solid; padding:.12rem .4rem; }
+@media(max-width:900px) { .circuit-panel,.telemetry-panel { grid-column:auto; grid-row:auto; } }
