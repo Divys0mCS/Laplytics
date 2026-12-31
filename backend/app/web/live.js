@@ -1,23 +1,84 @@
-const status = document.querySelector("#live-availability");
-const button = document.querySelector("#check-availability");
-async function check() {
-  button.disabled = true;
-  status.textContent = "Checking stream availability…";
-  try {
-    const response = await fetch("/api/v1/live/health", { cache: "no-store" });
-    if (response.status === 404) {
-      status.textContent = "Live replay is disabled on this deployment. Historical telemetry is available.";
-      return;
-    }
-    if (!response.ok) throw new Error("Unavailable");
-    const health = await response.json();
-    if (health.mode !== "fixture") throw new Error("Unexpected source");
-    status.textContent = "Synthetic replay is available. No real race feed is connected.";
-  } catch {
-    status.textContent = "Could not check stream availability. Try again.";
-  } finally {
-    button.disabled = false;
+import {LiveState} from "./live-state.mjs";
+
+const $ = id => document.getElementById(id);
+const state = new LiveState(1);
+const availability = $("live-availability");
+const connect = $("connect-stream"), disconnect = $("disconnect-stream");
+let socket = null, available = false, selected = null, queued = false;
+const value = (v, digits=0) => Number.isFinite(v) ? v.toFixed(digits) : "—";
+const text = (id, v) => { $(id).textContent = v; };
+const setConnection = (label, kind) => {
+  text("connection-state", label); $("connection-state").dataset.state = kind;
+  connect.disabled = !available || socket !== null; disconnect.disabled = socket === null;
+};
+function render() {
+  const manifest = state.manifest, drivers = manifest?.drivers || [];
+  text("session-name", manifest?.session.name ?? "Awaiting session");
+  text("session-status", manifest ? state.status[0].toUpperCase() + state.status.slice(1) : "—");
+  text("session-clock", state.lastObserved === null ? "—" : value((state.lastObserved - Date.parse(manifest.session.starts_at))/1000, 2) + " s");
+  text("stream-sequence", state.cursor?.sequence ?? "—");
+  if (!drivers.some(d => d.driver_number === selected)) selected = drivers[0]?.driver_number ?? null;
+  const select = $("selected-driver"), driverSignature = drivers.map(d => d.driver_number + ":" + d.name).join("|");
+  if (select.dataset.signature !== driverSignature) {
+    select.replaceChildren(...drivers.map(d => new Option(d.name + " #" + d.driver_number, d.driver_number)));
+    if (!drivers.length) select.add(new Option("Awaiting session"));
+    select.dataset.signature = driverSignature;
   }
+  select.disabled = !drivers.length;
+  if (selected !== null) select.value = String(selected);
+  const rows = drivers.map(d => {
+    const row = document.createElement("tr"), name = document.createElement("td");
+    const button = document.createElement("button"); button.type = "button"; button.className = "driver-button";
+    button.textContent = (d.code || d.name) + " #" + d.driver_number;
+    button.setAttribute("aria-pressed", String(d.driver_number === selected));
+    button.addEventListener("click", () => { selected = d.driver_number; schedule(); });
+    name.append(button); row.append(name); row.dataset.selected = String(d.driver_number === selected);
+    const car = state.get(d.driver_number,"car_data")?.channels;
+    for (const v of [value(car?.speed_kph), value(car?.gear)]) { const td = document.createElement("td"); td.textContent = v; row.append(td); }
+    return row;
+  });
+  if (rows.length) $("driver-rows").replaceChildren(...rows);
+  const observation = state.get(selected,"car_data"), car = observation?.channels;
+  text("metric-speed", value(car?.speed_kph)); text("metric-throttle", value(car?.throttle_pct));
+  text("metric-brake", typeof car?.brake_active === "boolean" ? (car.brake_active ? "ON" : "OFF") : "—");
+  text("metric-gear", value(car?.gear)); text("metric-rpm", value(car?.rpm));
+  text("car-observed", observation ? "Source observation: " + observation.observed_at : "No car observation received.");
 }
-button.addEventListener("click", check);
-check();
+function schedule() {
+  if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; render(); }); }
+}
+async function check() {
+  $("check-availability").disabled = true;
+  try {
+    const response = await fetch("/api/v1/live/health", {cache:"no-store"});
+    available = response.ok && (await response.json()).mode === "fixture";
+    availability.textContent = available ? "Synthetic replay available. Connect to begin or join the session." :
+      "Live replay is disabled on this deployment. Historical telemetry is available.";
+  } catch { available = false; availability.textContent = "Could not check stream availability. Try again."; }
+  finally { $("check-availability").disabled = false; connect.disabled = !available || socket !== null; }
+}
+function start() {
+  if (socket || !available) return;
+  const url = new URL("/api/v1/live/sessions/1/ws", location.href);
+  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  const current = new WebSocket(url); socket = current;
+  setConnection("Connecting…","idle");
+  current.onopen = () => { if (socket === current) setConnection("Connected","connected"); };
+  current.onmessage = event => {
+    if (socket !== current) return;
+    try { state.apply(JSON.parse(event.data)); schedule(); }
+    catch { socket = null; current.close(); setConnection("Protocol error","error"); }
+  };
+  current.onclose = () => {
+    if (socket !== current) return;
+    socket = null; state.interrupted();
+    setConnection(state.status === "completed" ? "Replay complete" : "Disconnected","idle");
+  };
+  current.onerror = () => { if (socket === current) setConnection("Connection error","error"); };
+}
+connect.addEventListener("click",start);
+disconnect.addEventListener("click", () => { const current = socket; socket = null; current?.close(); state.interrupted(); setConnection("Disconnected","idle"); });
+$("check-availability").addEventListener("click",check);
+$("selected-driver").addEventListener("change",e => { selected = Number(e.target.value); schedule(); });
+window.addEventListener("pagehide", () => socket?.close());
+render(); check();
