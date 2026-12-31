@@ -53,3 +53,12 @@
 @media(max-width:570px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 #connection-state[data-state="retry"] { color:#ffcf87;border-color:#8b6434;background:#302519; }
 #connection-state[data-state="complete"] { color:#b4dbff;border-color:#436a8f;background:#132a40; }
+.analytics-panel { grid-column:1;grid-row:2; }
+.analytics-panel .analytics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.analytics-panel .panel-heading label { flex:1 1 100%; }
+@media (min-width:901px) {
+  .telemetry-panel { grid-column:2;grid-row:2; }
+  .live-workspace>section:first-child { grid-column:1;grid-row:1; }
+}
+@media(max-width:900px) { .analytics-panel{grid-column:auto;grid-row:auto;} }
+@media(prefers-reduced-motion:reduce){.live-page *{scroll-behavior:auto!important;}}
