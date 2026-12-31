@@ -133,3 +133,12 @@ staging checks, operational limits, and rollback.
 Laplytics is the new name for RacePulse. Continue using the Compose project
 name `racepulse-historical` and copy your existing local `.env` alongside
 `docker-compose.yml` to reuse the existing database volume.
+
+## Live ingestion development (Phase 2)
+
+The separate replay-first pipeline accepts normalized car and location events
+from a deliberately synthetic fixture, detects duplicates/conflicts, and
+reports recovery/ingestion counters. It is not an active F1 live feed and
+is not started by FastAPI. Historical routes and storage are unchanged.
+See [live telemetry development](docs/live-telemetry.md) for verification,
+provider approvals, migration safeguards and the remaining live milestones.
