@@ -25,6 +25,11 @@
       <h2 id="drivers-title">Drivers</h2>
       <div class="live-table-wrap"><table><thead><tr><th scope="col">Driver</th><th scope="col">Speed</th><th scope="col">Gear</th></tr></thead><tbody id="driver-rows"><tr><td colspan="3">Awaiting telemetry</td></tr></tbody></table></div>
     </section>
+    <section class="live-panel circuit-panel" aria-labelledby="circuit-title">
+      <div class="panel-heading"><h2 id="circuit-title">Circuit map</h2><span class="map-kind">Synthetic geometry</span></div>
+      <canvas id="circuit-map" role="img" aria-label="Synthetic circuit and latest reported driver positions"></canvas>
+      <p id="map-status">Awaiting circuit metadata.</p><div id="map-legend" aria-label="Driver positions"></div>
+    </section>
     <section class="live-panel telemetry-panel" aria-labelledby="telemetry-title">
       <div class="panel-heading"><h2 id="telemetry-title">Car telemetry</h2><label>Driver<select id="selected-driver" disabled><option>Awaiting session</option></select></label></div>
       <div class="metrics-grid">

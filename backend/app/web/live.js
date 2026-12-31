@@ -1,7 +1,10 @@
+import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
-const state = new LiveState(1);
+const SESSION_KEY = 42;
+const state = new LiveState(SESSION_KEY);
+let circuit = null;
 const availability = $("live-availability");
 const connect = $("connect-stream"), disconnect = $("disconnect-stream");
 let socket = null, available = false, selected = null, queued = false;
@@ -42,6 +45,10 @@ function render() {
   text("metric-speed", value(car?.speed_kph)); text("metric-throttle", value(car?.throttle_pct));
   text("metric-brake", typeof car?.brake_active === "boolean" ? (car.brake_active ? "ON" : "OFF") : "—");
   text("metric-gear", value(car?.gear)); text("metric-rpm", value(car?.rpm));
+  drawCircuit($("circuit-map"),circuit,state,selected);
+  const markers=mapMarkers(state,circuit);
+  text("map-status", !circuit ? "Circuit geometry unavailable." : markers.length ? circuit.name + " · Latest positions, not interpolated" : circuit.name + " · Awaiting matching position samples");
+  $("map-legend").replaceChildren(...markers.map(m=>{const span=document.createElement("span");span.textContent=m.label+" #"+m.driver;span.style.borderLeftColor=m.color;return span;}));
   text("car-observed", observation ? "Source observation: " + observation.observed_at : "No car observation received.");
 }
 function schedule() {
@@ -50,8 +57,13 @@ function schedule() {
 async function check() {
   $("check-availability").disabled = true;
   try {
-    const response = await fetch("/api/v1/live/health", {cache:"no-store"});
+    const response = await fetch("/api/v1/live/sessions/"+SESSION_KEY+"/health", {cache:"no-store"});
     available = response.ok && (await response.json()).mode === "fixture";
+    if (available) {
+      const geometry = await fetch("/api/v1/live/sessions/"+SESSION_KEY+"/circuit", {cache:"no-store"});
+      if (geometry.ok) circuit=validatedCircuit(await geometry.json(),SESSION_KEY);
+    }
+    schedule();
     availability.textContent = available ? "Synthetic replay available. Connect to begin or join the session." :
       "Live replay is disabled on this deployment. Historical telemetry is available.";
   } catch { available = false; availability.textContent = "Could not check stream availability. Try again."; }
@@ -59,7 +71,7 @@ async function check() {
 }
 function start() {
   if (socket || !available) return;
-  const url = new URL("/api/v1/live/sessions/1/ws", location.href);
+  const url = new URL("/api/v1/live/sessions/"+SESSION_KEY+"/ws", location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   const current = new WebSocket(url); socket = current;
   setConnection("Connecting…","idle");
@@ -81,4 +93,5 @@ disconnect.addEventListener("click", () => { const current = socket; socket = nu
 $("check-availability").addEventListener("click",check);
 $("selected-driver").addEventListener("change",e => { selected = Number(e.target.value); schedule(); });
 window.addEventListener("pagehide", () => socket?.close());
+new ResizeObserver(schedule).observe($("circuit-map"));
 render(); check();

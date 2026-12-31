@@ -35,13 +35,15 @@ logger = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     application.state.live_runtime = None
+    application.state.dashboard_runtime = None
     try:
         yield
     finally:
-        runtime = application.state.live_runtime
-        if runtime is not None:
-            await runtime.close()
-        application.state.live_runtime = None
+        for key in ("live_runtime", "dashboard_runtime"):
+            runtime = getattr(application.state, key)
+            if runtime is not None:
+                await runtime.close()
+            setattr(application.state, key, None)
 
 
 app = FastAPI(
