@@ -51,11 +51,11 @@ def main(argv=None):
         if args.release_revision is not None:
             ended = datetime.now(timezone.utc)
             result = result | {"run_context": run_context(config.manifest, started, ended)}
+        kind = "provider_session" if args.session_review else "provider_sample"
+        output = wrap(kind, args.release_revision, result) if args.release_revision else result
     except (ValueError, OSError, ImportError, RecursionError):
         parser.exit(2, "Provider validation prerequisites rejected. Check local authorization, manifest, clock, token and runtime.\n")
     # The only provider output is the aggregate review report. No raw packet logging.
-    kind = "provider_session" if args.session_review else "provider_sample"
-    output = wrap(kind, args.release_revision, result) if args.release_revision else result
     print(json.dumps(output, indent=2, allow_nan=False))
     return 0 if args.preflight_only or result["assessment"] in {"reviewable_private_sample", "reviewable_private_session"} else 1
 

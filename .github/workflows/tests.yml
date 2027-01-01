@@ -114,6 +114,11 @@ jobs:
           path: backend/historical-review-self-test.json
           if-no-files-found: ignore
 
+      - name: Verify release review rejects synthetic evidence (offline only)
+        run: |
+          cd backend
+          python -m scripts.review_release --self-test
+
       - name: Run integration tests (destructive test database)
         env:
           ENVIRONMENT: test
