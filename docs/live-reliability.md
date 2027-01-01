@@ -1,7 +1,7 @@
 # Phase 8 — Live staging reliability
 
 Phase 8 extends the private operator stage with **original synthetic traffic only**.
-It does not open a provider connection, add a public live endpoint,
+It does not open a provider connection, add a public live endpoint, train a model,
 or validate upstream F1 coverage or latency. Phase 7 access and real-data gates
 remain unchanged.
 
@@ -78,7 +78,8 @@ proxy, tunnel or publish it. Its process-local state disappears on restart.
   operating-system scheduling. No throughput or latency SLA is asserted.
 - Independent real loopback WebSocket tests check four viewers, rejection of
   a fifth, reconnect, shared-source progress and visible clearing/recovery.
-- No provider evidence has been validated.
+- Real model inference and training eligibility remain disabled; no provider
+  evidence has been validated.
 
 Keep the historical app and its database running separately. For existing
 Compose installations, **preserve your original .env**. PostgreSQL initializes
@@ -97,5 +98,6 @@ memory, thermal and sleep behavior, actual network and viewer latency and
 source continuity with authorized data. Validate an active real provider
 session, its allowed field semantics, processing/retention/redistribution
 rights and reconnect behavior separately. Any gap must remain explicit until
-authorized backfill is implemented and tested. Production deployment is still gated. Do not treat simulated
+authorized backfill is implemented and tested. The Phase 6 real-data model
+evaluation and production deployment are still gated. Do not treat simulated
 success as real F1 validation.

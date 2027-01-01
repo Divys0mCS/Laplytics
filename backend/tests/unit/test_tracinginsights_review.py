@@ -55,7 +55,7 @@ class TracingInsightsReviewTest(unittest.TestCase):
         self.assertEqual(row["outside_diagnostic_envelope"]["throttle"], 1)
         self.assertEqual(row["max_within_lap_gap_s"], .25)
         self.assertFalse(row["source_column_present_in_all_laps"])
-        self.assertFalse(result["independent_observation_timestamps_verified"])
+        self.assertFalse(result["training_allowed_by_review"])
         self.assertFalse(result["full_session_coverage_verified"])
         self.assertFalse(result["real_ml_enabled"])
         self.assertNotIn("fictional local test only", json.dumps(result))
@@ -72,7 +72,7 @@ class TracingInsightsReviewTest(unittest.TestCase):
         dump(self.root / "AAA" / "2_tel.json", self.lap)
         report = self.run_review()
         self.assertEqual(report["drivers"][0]["telemetry_laps_missing"], 0)
-        self.assertEqual(report["assessment"], "processed_archive_not_eligible_for_raw_session_replay")
+        self.assertFalse(report["training_allowed_by_review"])
         self.assertFalse(report["independent_observation_timestamps_verified"])
         self.assertFalse(report["causal_observed_channels_verified"])
 
@@ -142,7 +142,7 @@ class TracingInsightsReviewTest(unittest.TestCase):
             exit_code = main(["--session", str(self.root), "--driver", "AAA",
                               "--confirm-private-authorization"])
         self.assertEqual(exit_code, 3)
-        self.assertFalse(json.loads(out.getvalue())["independent_observation_timestamps_verified"])
+        self.assertFalse(json.loads(out.getvalue())["training_allowed_by_review"])
 
 
 if __name__ == "__main__":

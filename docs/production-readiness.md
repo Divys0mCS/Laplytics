@@ -1,7 +1,7 @@
 # Phase 11 — Production readiness and operating runbook
 
 This milestone improves deployability and local monitoring. It does not
-activate live provider data and does not grant rights to
+activate live provider data or production ML and does not grant rights to
 store or redistribute them. The historical public app and private live stage
 remain separate processes. CI never connects to an actual provider.
 
@@ -17,6 +17,7 @@ flowchart TD
     Stage --> LocalViewer[Local operator viewer]
     LocalMonitor --> Stage
     Stage -. Independent validation only .-> Evidence[Private evidence review]
+    Evidence -. Not automatically enabled .-> ML[Production ML disabled]
 ```
 
 Ingress applies its own request limits and HTTPS. The default launcher does
@@ -123,4 +124,4 @@ isolated volumes. Do not run the destructive smoke script on your PC or
 reuse its project name; the non-destructive operator commands above are
 the appropriate local checks. The actual production DB/provider/host remain
 unverified. A green synthetic or CI result is not authorization to activate
-production live telemetry.
+production live telemetry or ML.

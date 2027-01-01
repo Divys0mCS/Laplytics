@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse,JSONResponse
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import run_stage
 from app.live.staging.operational import operational_status
+from app.live.staging.research_gate import research_status
 from app.live.staging.state import StageState
 
 APP_DIR=Path(__file__).resolve().parents[2]
@@ -97,7 +98,7 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
             await asyncio.wait_for(socket.accept(),3)
             async def send():
                 while True:
-                    snapshot=state.snapshot(driver,reference)
+                    snapshot=state.snapshot(driver,reference)|{"research":research_status(state)}
                     await asyncio.wait_for(socket.send_json(jsonable_encoder(snapshot)),3)
                     if state.report.status in ("completed","stopped","failed"):
                         return

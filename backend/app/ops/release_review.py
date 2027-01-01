@@ -1,23 +1,10 @@
-"""Release candidate evidence matrix. Never authorizes a live deployment."""
+"""Release candidate evidence matrix. Never authorizes a live or ML deployment."""
 from datetime import datetime, timedelta, timezone
 
 from app.live.staging.provider_validation import assess, MIN_SECONDS, MAX_SECONDS
 from app.live.staging.session_review import MIN_SESSION_SECONDS, MAX_SESSION_SECONDS, INTERVAL
-from math import isfinite
+from app.ops.model_evidence import model_checks, all_true, finite, count
 from app.ops.release_evidence import HEX64, KINDS, verify, revision, timestamp
-
-def all_true(checks, expected):
-    return isinstance(checks, dict) and set(checks) == expected and all(v is True for v in checks.values())
-
-
-def finite(value, low=0, high=None):
-    return (type(value) in (int, float) and isfinite(value) and value >= low
-            and (high is None or value <= high))
-
-
-def count(value, minimum):
-    return type(value) is int and value >= minimum
-
 
 HOST_CHECKS = frozenset({"complete_run", "observed_span_at_least_24h", "consistent_probe_cadence",
     "consistent_clock", "healthy_sample_fraction_at_least_99_5pct",
@@ -107,7 +94,7 @@ def review(release_revision, envelopes, *, now=None):
             report = verify(envelope, kind, release_revision, now=now)
             created = timestamp(envelope["created_at"])
             checks = (provider_checks(report, kind, created) if kind.startswith("provider_")
-                      else host_checks(report, created))
+                      else model_checks(report) if kind == "historical_model" else host_checks(report, created))
             results[kind] = {"status": "reviewable" if all(v is True for v in checks.values()) else "blocked",
                              "checks": checks}
             reports[kind] = report
@@ -124,6 +111,6 @@ def review(release_revision, envelopes, *, now=None):
             "evidence": results, "sample_and_session_scope_match": same_session,
             "independent_semantic_and_rights_review_required": True,
             "provider_connection_verified": False, "actual_race_accuracy_verified": False,
-            "always_on_host_verified": False,
-            "production_live_enabled": False,
+            "real_model_approved": False, "always_on_host_verified": False,
+            "production_live_enabled": False, "production_predictions_enabled": False,
             "release_approved": False}

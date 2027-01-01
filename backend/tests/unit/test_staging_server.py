@@ -30,7 +30,7 @@ def test_local_stage_scope_and_demo_report():
                     break
             assert data["status"]=="completed" and data["mode"]=="fixture"
             assert data["drivers"][0]["last_reported_lap"]["duration_ms"]==18000
-            assert len(data["trace"])<=240 and "research" not in data
+            assert len(data["trace"])<=240 and not data["research"]["enabled"]
             assert "token" not in str(data)
     remote_app=create_stage_app(config,lambda:demo_packets(dashboard_source(speed=0)),interval=.1)
     with TestClient(remote_app,base_url=BASE,client=("192.0.2.10",40000)) as client:
