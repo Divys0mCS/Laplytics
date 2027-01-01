@@ -3,18 +3,16 @@
 ## Release scope
 
 Phase 7 is a private operator stage, not a public live feed. It is separate from
-the deployed historical app and the Phase 4/5 synthetic dashboard. The public
+the deployed historical app and the Phase 4 synthetic dashboard. The public
 FastAPI app never mounts the private stage endpoints. No provider subscription,
 real credentials, live timing session or rights to publicly redistribute data
-have been verified. No real provider network requests or real-model predictions
-were made during development. All acceptance uses original synthetic data.
+have been verified. No real provider network requests were made during development. All acceptance uses original synthetic data.
 
 The official OpenF1 [authentication guide](https://openf1.org/auth.html)
 documents MQTT TLS at port 8883, bearer-token access and JSON objects
 corresponding to REST endpoint fields. The [API documentation](https://openf1.org/docs/)
 describes paid real-time access and historical access. Do not circumvent
-authentication or assume that a subscription grants data retention, model
-training or public redistribution rights. The FastF1 library's recording
+authentication or assume that a subscription grants data retention or public redistribution rights. The FastF1 library's recording
 features are not proven to supply an authorized, complete public real-time feed.
 This adapter is OpenF1-specific; a later authorized source may implement the
 same packet interface. No subscription is purchased or required for the demo.
@@ -87,7 +85,7 @@ with existing evidence are counted and not silently merged.
 - Current car and location/position displays expire after five seconds of
   receipt age (provider source time also must be within ten seconds). Retained
   charts represent prior observations; unavailable current readings are blank.
-- No real ML inference is enabled. Reported lap durations plus approximate
+- Reported lap durations plus approximate
   start/pit-out flag alone are insufficient for Phase 6's actual completion,
   availability and full clean-lap evidence contract.
 
@@ -107,12 +105,11 @@ authentication/permission failures stop rather than loop.
 ## Remaining deployment gate
 
 Before using a real provider, confirm source access, allowed audiences and
-retention/training permission. Test MQTT handshake and sample shape during an
+retention permission. Test MQTT handshake and sample shape during an
 approved active session, inspect actual latency, packet loss and field
-semantics. Independently evaluate real historical model data as documented in
-historical-pace-validation.md. Test sustained session hosting, staged
+semantics. Test sustained session hosting, staged
 operational alerts, schema and provider budget, and rollback. Render free web
 service idle behavior and a sleeping Android tablet are not validated
-always-on ingestion hosts. Do not expose production live data or predictions
+always-on ingestion hosts. Do not expose production live data
 until these checks pass. Local fixture and fake MQTT tests demonstrate the
 software path, not genuine feed availability.

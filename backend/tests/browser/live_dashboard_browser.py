@@ -45,6 +45,7 @@ async def run():
                     await page.goto(base+"/live.html")
                     await expect(page.locator("#connect-stream")).to_be_enabled()
                     await expect(page.locator("#live-source")).to_contain_text("Synthetic replay only")
+                    await expect(page.locator("#forecast-title")).to_have_count(0)
                     await expect(page.locator('nav a[href="/"]')).to_be_visible()
                     await page.locator("#connect-stream").click()
                     await expect(page.locator("#connection-state")).to_have_text("Connected")
@@ -60,13 +61,7 @@ async def run():
                     await expect(page.locator("#connection-state")).to_have_text("Disconnected")
                     await page.locator("#connect-stream").click()
                     await expect(page.locator("#connection-state")).to_have_text("Connected")
-                    await expect(page.locator("#forecast-status")).to_contain_text("Synthetic estimate", timeout=15000)
-                    await expect(page.locator("#forecast-baseline")).to_have_text("0:20.000")
-                    await expect(page.locator("#forecast-range")).not_to_have_text("—")
-                    await page.screenshot(path=str(evidence/"live-forecast.png"),full_page=True)
                     await expect(page.locator("#connection-state")).to_have_text("Replay complete", timeout=25000)
-                    await expect(page.locator("#forecast-status")).to_contain_text("Replay complete")
-                    await expect(page.locator("#forecast-value")).to_have_text("—")
                     await expect(page.locator("#session-status")).to_have_text("Completed")
                     await expect(page.locator("#sector-one")).not_to_have_text("—")
                     await expect(page.locator("#best-delta")).to_have_text("+2.000")
@@ -93,8 +88,6 @@ async def run():
                     await page.reload()
                     await expect(page.locator("#live-availability")).to_contain_text("disabled")
                     await expect(page.locator("#connect-stream")).to_be_disabled()
-                    await expect(page.locator("#forecast-status")).to_contain_text("disabled")
-                    await expect(page.locator("#forecast-value")).to_have_text("—")
                     assert not errors, errors
                 except Exception:
                     # Preserve actionable browser diagnostics, including JS errors.

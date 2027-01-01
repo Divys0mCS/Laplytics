@@ -9,7 +9,6 @@ from time import perf_counter
 from fastapi.encoders import jsonable_encoder
 
 from app.live.staging.lifecycle import run_stage
-from app.live.staging.research_gate import research_status
 from app.live.staging.soak_source import SoakSpec, SyntheticSoak
 from app.live.staging.state import StageState
 
@@ -30,7 +29,6 @@ async def run_soak(spec: SoakSpec, *, max_wall_seconds: float | None = None) -> 
         nonlocal probes
         started = perf_counter()
         snapshot = state.snapshot(1, 2 if spec.drivers > 1 else None)
-        snapshot["research"] = research_status(state)
         size = len(json.dumps(jsonable_encoder(snapshot), separators=(",", ":")).encode())
         probe_latencies.append((perf_counter() - started) * 1000)
         probes += 1
@@ -52,8 +50,6 @@ async def run_soak(spec: SoakSpec, *, max_wall_seconds: float | None = None) -> 
             or retained["positions"] > spec.drivers
             or size > MAX_SNAPSHOT_BYTES):
             violations.add("retention_or_snapshot_bound")
-        if snapshot["research"]["enabled"] or snapshot["research"]["training_eligible"]:
-            violations.add("unexpected_inference")
 
     def consume(packet):
         nonlocal last_probe_tick

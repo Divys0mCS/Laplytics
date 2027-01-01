@@ -4,7 +4,7 @@ The private stage now supports a third source class: a local archive of a
 completed session. It replays saved car, location and optional position records
 at their original relative source-time spacing, through the existing WebSocket
 dashboard. This is historical playback, **not real-time Formula 1** and not
-proof of live connectivity or training readiness. The operator is responsible
+proof of live connectivity. The operator is responsible
 for checking archive provenance and all applicable access, retention and use
 permissions. No provider request, token retrieval, subscription, DB write or
 public deployment occurs in replay mode.
@@ -12,7 +12,7 @@ public deployment occurs in replay mode.
 OpenF1 documents [historical and real-time access](https://openf1.org/docs/)
 and [usage conditions](https://openf1.org/faq/). Historical data is available
 without a paid live subscription for eligible uses; this is not a blanket
-public redistribution or model-training license. Use only records you are
+public redistribution license. Use only records you are
 authorized to process and keep locally. Do not try to use the historical mode
 during a live session or bypass provider access restrictions.
 
@@ -93,7 +93,7 @@ is no longer authorized.
   requires <=500 ms original source skew. Missing data remains blank.
 - Lap and sector reports are deliberately not replayed: approximate historical
   lap starts do not prove original release/completion timing. No synthetic
-  lap timing or rankings are inserted. ML remains disabled.
+  lap timing or rankings are inserted.
 - Private stage readiness means current local playback coverage only
   (classification `private_historical_replay`), never actual live readiness.
   When playback finishes, readiness returns inactive and the viewer can show

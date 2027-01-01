@@ -14,7 +14,7 @@ def test_missing_evidence_blocks_every_activation():
     result = review(REV, {}, now=NOW)
     assert all(v["status"] == "missing" for v in result["evidence"].values())
     assert result["assessment"] == "blocked_pending_evidence" and not result["release_approved"]
-    assert not result["production_live_enabled"] and not result["production_predictions_enabled"]
+    assert not result["production_live_enabled"]
 
 
 def test_wrong_revision_and_tampered_integrity_are_invalid():
@@ -30,7 +30,8 @@ def test_self_test_cannot_promote_synthetic_evidence(capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["self_test_passed"] and result["classification"] == "synthetic_release_self_test"
     assert result["evidence"]["provider_sample"]["status"] == "blocked"
-    assert result["evidence"]["historical_model"]["status"] == "blocked"
+    assert set(result["evidence"]) == {"provider_sample", "provider_session", "host_observation"}
+    assert result["evidence"]["host_observation"]["status"] == "missing"
     assert not result["provider_connection_verified"] and not result["release_approved"]
 
 
@@ -42,10 +43,9 @@ def test_self_test_cannot_read_private_files():
 
 def test_validated_report_slots_still_require_same_private_session_and_manual_review(monkeypatch):
     # Substitute the component checks to exercise matrix orchestration only.
-    # These are fabricated test inputs, not actual provider or model evidence.
+    # These are fabricated test inputs, not actual provider or host evidence.
     import app.ops.release_review as gate
     monkeypatch.setattr(gate, "provider_checks", lambda *_: {"component_test": True})
-    monkeypatch.setattr(gate, "model_checks", lambda *_: {"component_test": True})
     monkeypatch.setattr(gate, "host_checks", lambda *_: {"component_test": True})
     def context(scope, start, end):
         return {"run_context": {"manifest_sha256": scope, "started_at": start, "ended_at": end}}
@@ -54,7 +54,6 @@ def test_validated_report_slots_still_require_same_private_session_and_manual_re
                            "2026-12-01T10:03:00+00:00"), now=NOW),
         "provider_session": wrap("provider_session", REV, context("scope-b", "2026-12-01T10:05:00+00:00",
                             "2026-12-01T10:35:00+00:00"), now=NOW),
-        "historical_model": wrap("historical_model", REV, {}, now=NOW),
         "host_observation": wrap("host_observation", REV, {}, now=NOW),
     }
     assert review(REV, envelopes, now=NOW)["assessment"] == "blocked_pending_evidence"
@@ -64,5 +63,5 @@ def test_validated_report_slots_still_require_same_private_session_and_manual_re
     assert result["assessment"] == "candidate_for_independent_review"
     assert result["independent_semantic_and_rights_review_required"]
     assert not any(result[k] for k in ("release_approved", "provider_connection_verified",
-                   "actual_race_accuracy_verified", "real_model_approved", "always_on_host_verified",
-                   "production_live_enabled", "production_predictions_enabled"))
+                   "actual_race_accuracy_verified", "always_on_host_verified",
+                   "production_live_enabled"))

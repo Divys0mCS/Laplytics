@@ -105,7 +105,6 @@ def test_playback_keeps_source_spacing_and_distinct_delivery(replay_files):
 def test_replay_readiness_distinct_from_provider(replay_files):
     from app.live.staging.state import StageState
     from app.live.staging.transport import Packet
-    from app.live.staging.research_gate import research_status
 
     config, _, car, loc = replay_files
     packets = load_archive(config, car_data=car, location=loc)
@@ -120,7 +119,6 @@ def test_replay_readiness_distinct_from_provider(replay_files):
     assert not any(quality[key] for key in ("provider_connection_verified", "production_live_enabled", "real_ml_enabled"))
     assert state.snapshot(11, now=now)["drivers"][0]["car"]["observed_at"].startswith("2025")
     assert not state.diagnostics(now=now + timedelta(seconds=6))["operational"]["ready_for_private_viewing"]
-    assert research_status(state)["training_eligible"] == 0
     with pytest.raises(ValueError):
         state.consume(Packet("v1/laps", b"{}", now))
     row = json.loads(packets[-1].payload)
@@ -157,5 +155,5 @@ def test_replay_cli_and_real_stage_websocket(replay_files, monkeypatch):
             assert row["status"] == "completed" and row["mode"] == "replay"
             assert row["diagnostics"]["received"] == 3 and row["diagnostics"]["invalid"] == 0
             assert row["trace"][0]["observed_at"].startswith("2025")
-            assert row["research"]["training_eligible"] == 0
+            assert "research" not in row
         assert client.get("/api/stage/ready").status_code == 503

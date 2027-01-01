@@ -9,7 +9,6 @@ const fields=["speed","throttle","brake","gear","rpm","mean","peak","mean-thrott
 function connection(label,kind){text("connection-state",label);$("connection-state").dataset.state=kind;}
 function clear(){
   last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age","elapsed","attempts","retries","received","duplicates","stop-reason","operational"])text(id,"—");
-  text("model","No current stage data; real-model inference remains disabled.");
   $("drivers").replaceChildren();text("freshness","No current viewer data");
   for(const id of ["traces","positions"])canvasContext($(id));
 }
@@ -46,7 +45,7 @@ function render(data){
   text("freshness",ended?(replay?"Historical playback ended · retained final snapshot":"Stream ended · retained final snapshot"):a.current?(replay?"Replayed observation · archive timestamp ":"Current source observation · ")+selected.car.observed_at:"No fresh car observation · retained traces are historical");
   text("mean",n(a.mean_speed,1));text("peak",n(a.peak_speed,1));text("mean-throttle",n(a.mean_throttle,1));
   text("brake-share",n(a.brake_sample_percent,1));text("delta",n(a.aligned_speed_delta,1));text("samples",a.samples);
-  text("model",data.research.reason);text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
+  text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
   text("stale",data.diagnostics.stale);text("age",data.diagnostics.last_receipt_age_ms??"—");
   const d=data.diagnostics;
   const quality=d.operational;

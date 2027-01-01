@@ -228,7 +228,7 @@ def _lap(reader, code, lap, prefix):
 
 
 def review_tracinginsights(directory, drivers, *, confirm_private_authorization, env=None):
-    """Aggregate structure/quality only; no raw rows, packets, features or models."""
+    """Aggregate structure/quality only; no raw rows or synthesized observations."""
     env = os.environ if env is None else env
     if (confirm_private_authorization is not True or
             not env.get("LAPLYTICS_REPLAY_APPROVAL_REFERENCE", "").strip()):
@@ -281,7 +281,7 @@ def review_tracinginsights(directory, drivers, *, confirm_private_authorization,
         result.append(row)
     return {
         "classification": "private_processed_tracinginsights_review",
-        "assessment": "processed_archive_not_eligible_for_observed_source_experiment",
+        "assessment": "processed_archive_not_eligible_for_raw_session_replay",
         "source_session_key": ids[0], "source_meeting_key": ids[1], "source_circuit_key": ids[2],
         "openf1_identity_crosswalk_verified": False, "terminal_status_reported": terminal,
         "declared_entrants": len(entrants), "selected_drivers": len(drivers), "drivers": result,
@@ -289,7 +289,7 @@ def review_tracinginsights(directory, drivers, *, confirm_private_authorization,
         "fingerprint": reader.digest.hexdigest(),
         "independent_observation_timestamps_verified": False,
         "causal_observed_channels_verified": False, "full_session_coverage_verified": False,
-        "training_allowed_by_review": False, "real_ml_enabled": False, "production_live_enabled": False,
+        "real_ml_enabled": False, "production_live_enabled": False,
         "rejection_reasons": ["lap-relative processed telemetry", "independent observation provenance not preserved",
-                              "interpolated/derived channels may include future samples", "no continuous raw session proof"],
+                              "processed channels may include interpolated or derived values", "no continuous raw session proof"],
     }

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-KINDS = frozenset({"provider_sample", "provider_session", "historical_model", "host_observation"})
+KINDS = frozenset({"provider_sample", "provider_session", "host_observation"})
 MAX_BYTES = 2 * 1024 * 1024
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
