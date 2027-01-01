@@ -1,6 +1,6 @@
 """Pluggable private ingestion: all adapters meet the same stage consumer.
 
-No SignalR network connection, discovery, provider login, persistence or
+No SignalR network connection, discovery, persistence or
 public broadcasting is implemented here. The OpenF1 WSS transport is only
 constructed for an explicitly authorized StageConfig; tests inject mocks.
 """
@@ -60,10 +60,10 @@ class OpenF1Provider(PacketProvider):
     retained message rejection and its bounded callback queue. A caller must
     explicitly supply an approved, active provider config.
     """
-    def __init__(self, config, *, client_factory=None, capacity=512, idle_timeout=30):
+    def __init__(self, config, *, client_factory=None, capacity=512, idle_timeout=30, token_manager=None):
         config.require()
         self.transport=OpenF1Transport(config,client_factory=client_factory,
-            capacity=capacity,idle_timeout=idle_timeout,websocket=True)
+            capacity=capacity,idle_timeout=idle_timeout,websocket=True,token_manager=token_manager)
         super().__init__(config,self.transport.packets)
 
 
@@ -127,7 +127,7 @@ class BufferedProvider:
         result=asdict(self.metrics)
         transport=getattr(self.provider,"transport",None)
         if transport is not None:
-            result["transport"]=transport.metrics.summary()
+            result["transport"]=transport.diagnostics()
         return result
 
     async def frames(self):
@@ -146,7 +146,7 @@ class BufferedProvider:
                 except TimeoutError:
                     self.metrics.idle_timeouts+=1
                     raise TransportInterrupted("Ingestion idle") from None
-                except TransportRejected:
+                except (TransportRejected,TransportInterrupted):
                     raise
                 except (ConnectionError,OSError):
                     raise TransportInterrupted("Ingestion interrupted") from None

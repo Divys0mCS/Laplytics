@@ -51,11 +51,31 @@ password. P22 adds that transport option using the existing Paho MQTT
 client, TLS verification, specific subscribed topics and acknowledgement
 checks. The old TLS TCP transport remains compatible. The new runner
 requires an explicit active manifest, `--confirm-private-authorization`,
-an approval reference and an operator-supplied valid access token before
-creating a real OpenF1 adapter. Credentials remain server-side and are not
-stored or included in diagnostics. Acquisition/refresh of tokens and
-operational testing are separate from this offline milestone; an expired or
-rejected token stops the connection rather than retrying indefinitely.
+an approval reference and either a valid static access token or both
+`OPENF1_USERNAME` and `OPENF1_PASSWORD` before creating a real OpenF1 adapter.
+Export secrets in the operator's private shell/secret store; do not commit
+them, paste them into logs, or expose them to a browser. Credentials take
+precedence when both are supplied. If both are absent, `OPENF1_ACCESS_TOKEN`
+retains the original static-token behavior; partial credentials are rejected.
+A failed credential exchange never silently falls back to the static token.
+
+The authenticated transport requests a token from the documented first-party
+HTTPS token endpoint only after passing the existing approved-active-manifest
+gate. It validates the bearer response and expiry, caches the token in memory,
+and re-exchanges the same authorized credentials ahead of expiration (up to
+60 seconds early). OpenF1 documents username/password re-exchange, not a
+separate refresh-token or client-credentials grant. Temporary token endpoint
+failures retry with bounded backoff while the old token is valid; credential
+rejection is terminal. MQTT authenticates at CONNECT, so a successful
+rotation deliberately reconnects with the renewed token. The shared stage
+clears current observations and records a discontinuity, with a separate
+bounded credential-rotation counter rather than consuming the network retry
+budget. Shutdown cancels outstanding refresh tasks. Tokens, credentials and
+raw response bodies are never included in diagnostics.
+
+Actual credential exchange, token rotation at a real provider, and
+operational testing still require authorized access; all verification here
+uses mock HTTPS and MQTT clients.
 Permission to consume data privately does not authorize redistribution or
 production live deployment. No paid account or provider connection was made
 during implementation or tests.
