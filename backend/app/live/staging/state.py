@@ -1,6 +1,6 @@
 """Bounded local staging analytics. Source observations are not interpolated."""
 from collections import deque
-from dataclasses import asdict,replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime,timezone
 from statistics import mean
 
@@ -8,6 +8,13 @@ from app.live.contracts import LiveObservation
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import StageReport
 from app.live.staging.normalize import LapReport,PositionReport,normalize_packet
+
+
+@dataclass(frozen=True)
+class ConsumeResult:
+    """Transient normalized observation and its disposition; callers may aggregate."""
+    disposition: str
+    observation: LiveObservation | PositionReport | LapReport
 
 
 class StageState:
@@ -27,8 +34,9 @@ class StageState:
         self.traces={}
         self.last_receipt=None
 
-    def consume(self,packet):
+    def consume(self,packet) -> ConsumeResult:
         value=normalize_packet(packet,self.config.manifest)
+        original = value
         self.last_receipt=packet.received_at
         if isinstance(value,LiveObservation):
             key=(value.driver_number,value.channels.kind)
@@ -36,11 +44,13 @@ class StageState:
             if prior and value.observed_at<=prior.observed_at:
                 if value.observed_at<prior.observed_at:
                     self.stale+=1
+                    return ConsumeResult("stale", original)
                 elif prior.channels==value.channels:
                     self.duplicates+=1
+                    return ConsumeResult("duplicate", original)
                 else:
                     self.conflicts+=1
-                return
+                    return ConsumeResult("conflict", original)
             self.latest[key]=value
             if value.channels.kind=="car_data":
                 self.traces.setdefault(value.driver_number,deque(maxlen=self.trace_limit)).append(value)
@@ -49,11 +59,13 @@ class StageState:
             if prior and value.observed_at<=prior.observed_at:
                 if value.observed_at<prior.observed_at:
                     self.stale+=1
+                    return ConsumeResult("stale", original)
                 elif prior.position==value.position:
                     self.duplicates+=1
+                    return ConsumeResult("duplicate", original)
                 else:
                     self.conflicts+=1
-                return
+                    return ConsumeResult("conflict", original)
             self.positions[value.driver]=value
         else:
             assert isinstance(value,LapReport)
@@ -64,19 +76,20 @@ class StageState:
                 if any(getattr(prior,k) is not None and getattr(value,k) is not None
                        and getattr(prior,k)!=getattr(value,k) for k in fields):
                     self.conflicts+=1
-                    return
+                    return ConsumeResult("conflict", original)
                 merged=replace(prior,**{k:getattr(value,k) if getattr(prior,k) is None else getattr(prior,k) for k in fields})
                 if merged==prior:
                     self.duplicates+=1
-                    return
+                    return ConsumeResult("duplicate", original)
                 value=replace(merged,received_at=value.received_at)
             elif len(reports)>=self.lap_limit:
                 if value.lap<min(reports):
                     self.stale+=1
-                    return
+                    return ConsumeResult("stale", original)
                 del reports[min(reports)]
             reports[value.lap]=value
         self.accepted+=1
+        return ConsumeResult("accepted", original)
 
     def diagnostics(self, *, now=None):
         now = now or datetime.now(timezone.utc)
