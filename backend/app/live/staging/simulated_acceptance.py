@@ -41,9 +41,8 @@ async def simulated_live_trial(*, seconds=120, drivers=20, hz=4, gaps=(40,80)):
             snapshots+=1
             maximum_bytes=max(maximum_bytes,size)
             if (size>MAX_SNAPSHOT_BYTES or row["mode"]!="fixture" or row["selected_driver"]!=number
-                or len(row["drivers"])!=drivers or len(row["trace"])>app.state.stage.trace_limit
-                or row["research"]["enabled"] or row["research"]["training_eligible"]):
-                raise ValueError("Synthetic snapshot bound or gate violated")
+                or len(row["drivers"])!=drivers or len(row["trace"])>app.state.stage.trace_limit):
+                raise ValueError("Synthetic snapshot bound or scope violated")
             diagnostics=row["diagnostics"]
             gap=diagnostics["gap_count"]
             if row["status"]=="retrying":

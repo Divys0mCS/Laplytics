@@ -1,10 +1,9 @@
 # Phase 12 — Private evidence collection and release review
 
 This phase supplies acceptance tooling, **not real-world validation results**.
-The release remains historical-only in production. Live stage and actual ML
-are not enabled. All development/CI evidence is original synthetic data or
+The release remains historical-only in production. Public live streaming is not enabled. All development/CI evidence is original synthetic data or
 disposable local infrastructure. The external provider access, actual session,
-authorized historical corpus, genuine semantic review and always-on host remain
+genuine semantic review and always-on host remain
 unverified. The following commands run from `backend/` on the operator's host.
 
 ## Candidate revision
@@ -24,7 +23,7 @@ envelope has a canonical SHA-256 over its report, kind, revision and timestamp.
 It detects accidental changes and mismatches; it is not a signature or proof
 that claimed source, clock or deployment is authentic. Keep all reports in
 the ignored private directory or an approved secure location outside Git.
-Never upload private reports, raw provider traffic, tokens or learned weights.
+Never upload private reports, raw provider traffic, or tokens.
 
 ## P12.1/P12.2 — authorized provider review
 
@@ -62,21 +61,7 @@ reference data, across multiple actual sessions; retain approved evidence
 privately. If authorization or an active session is unavailable, stop here.
 Do not reinterpret an offline fixture as an actual session.
 
-## P12.3 — authorized historical review
-
-The historical file must meet Phase 10's provenance, actual completion,
-availability, and clean-lap evidence contract. The existing demo data does not.
-After the independent authorization and dataset readiness audit:
-
-```powershell
-python -m scripts.review_historical_pace --data data/private/authorized-laps.json --confirm-private-authorization --release-revision $rev | Set-Content -Encoding ASCII data/private/historical-model.json
-```
-
-The release review checks classification, dataset and corpus digests, audit,
-paired event metrics and receipt-order criteria. It does not certify real
-accuracy or rights and does not persist coefficients or serve predictions.
-
-## P12.4 — 24-hour host observation
+## 24-hour host observation
 
 Run outside the monitored service process, on the actual candidate host with
 loopback access to the historical API. For example, one probe per 60 seconds:
@@ -95,17 +80,17 @@ Independently validate external network reachability, TLS, reboot recovery,
 deployment identity and availability beyond the probe cadence. Do not use
 artificial traffic to evade a hosting provider's free-tier sleep policy.
 
-## P12.5 — private release candidate matrix
+## private release candidate matrix
 
 ```powershell
-python -m scripts.review_release --release-revision $rev --provider-sample data/private/provider-sample.json --provider-session data/private/provider-session.json --historical-model data/private/historical-model.json --host-observation data/private/host-observation.json
+python -m scripts.review_release --release-revision $rev --provider-sample data/private/provider-sample.json --provider-session data/private/provider-session.json --host-observation data/private/host-observation.json
 ```
 
 Omit unavailable files to see explicit missing gates. Exit 0 is only a
 candidate for independent review, exit 3 means blocked, exit 2 invalid input.
 Digest or revision mismatch, synthetic classification, incomplete or invalid
 criteria, and mixed session scope fail closed. Even passing reports do not
-prove their authorship, truth or license, and never set public live, ML,
+prove their authorship, truth or license, and never set public live,
 host verification or release approval to true. Independent semantic and
 authorization review, deployment approval and actual race testing are
 separate requirements. Never set production flags based on this report.
@@ -116,8 +101,7 @@ Offline acceptance:
 python -m scripts.review_release --self-test
 ```
 
-The self-test deliberately confirms that original fictional provider and
-model evidence is blocked and missing host/session reports remain missing.
+The self-test deliberately confirms that original fictional provider evidence is blocked and missing host/session reports remain missing.
 It contacts no provider, reads no private files and is the only Phase 12
 release-matrix exercise in CI. No automatic merge, tag, deployment or
 production promotion is part of this milestone.

@@ -4,7 +4,7 @@ The code and synthetic checks are implemented. **Genuine live-source validation
 remains pending**: no real provider connection, token, authorized live metadata,
 packet recording or completed race-window verification was available during
 development. The operator must not interpret synthetic success or a configuration
-check as authenticated live coverage. The public app, real ML gate and data
+check as authenticated live coverage. The public app and data
 retention policy are unchanged.
 
 ## Offline verification (no provider or host Python required with Compose)
@@ -141,4 +141,4 @@ For source schema surprises, use only permitted local observations to refine the
 adapter; never publish raw packets or secrets. Independently compare genuine
 timing/telemetry with authorized reference evidence and repeat for longer
 sessions on the intended host. Do not call a short sample production-ready.
-Real-data ML and public distribution remain separate gates.
+Public distribution remains a separate gate.

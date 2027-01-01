@@ -59,7 +59,5 @@ a real Chromium desktop/mobile acceptance against a loopback ASGI server
 and captures screenshots as workflow artifacts. This is a synthetic integration
 check, not evidence of race-weekend latency or an authorized F1 data source.
 
-Next: evaluate any ML candidate against real, permitted held-out historical
-sessions and simple baselines before enabling predictions. Source access,
-redistribution approval, live feed validation and production runtime capacity
-remain separate gates.
+Next: qualify authorized live source access and validate field semantics,
+stream recovery, redistribution approval and production runtime capacity.

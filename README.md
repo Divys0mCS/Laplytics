@@ -76,7 +76,7 @@ The unit suite includes an in-memory import-to-API smoke test. PostgreSQL integr
 
 This is a local historical telemetry release. The Compose setup targets a single private instance. Before exposing it publicly, verify the container build and migration against the target PostgreSQL version, review the data redistribution terms for your inputs, configure TLS and access controls at the proxy, and establish database backups. Run migrations as a dedicated deploy step for multi-replica deployments. Back up before rollback because the old schema requires all sector times.
 
-The original Python analytics and prediction modules remain available. Generalized provider import, replay, live ingestion, and evaluated model workflows are separate future milestones. See [PLAN.md](PLAN.md) for the broader project direction. The plan and issue notes predate this release.
+The Python descriptive analytics modules remain available. The project prioritizes historical telemetry coverage, followed by authorized real-time ingestion and WebSocket streaming. See [PLAN.md](PLAN.md) for the current roadmap.
 
 ## Historical explorer upgrade checklist
 
@@ -165,20 +165,13 @@ dashboard, authorized-source prerequisites and real-data validation gates.
 
 See [live reliability](docs/live-reliability.md) for the accelerated load
 harness, wall-clock interactive soak, CI evidence, health diagnostics and
-local troubleshooting. No active real F1 feed or model has been verified.
+local troubleshooting. No active real F1 feed has been verified.
 
 ### Phase 9 — authorized live-source sample validation
 
 See [provider validation](docs/provider-validation.md) for an offline synthetic
 self-test, private manifest preparation and the explicit authorized operator
 sample workflow. Passing synthetic/CI checks does not verify an active F1 feed.
-
-### Phase 10 — private historical ML review
-
-See [historical model review](docs/historical-model-review.md) for the
-synthetic-only self-test, authorized dataset audit, reproducible event-level
-baseline comparisons and receipt-order replay gates. No real-data model has
-been evaluated or approved for inference.
 
 ### Phase 11 — Production readiness
 
@@ -190,9 +183,9 @@ The public historical app remains separate from private provider staging.
 ### Phase 12 — External validation and release evidence
 
 See [private release validation](docs/release-validation.md) for revision-bound
-provider, model, 24-hour host observation and release review tooling. Actual
+provider, 24-hour host observation and release review tooling. Actual
 external evidence and independent review are still required; synthetic tests
-cannot approve production live telemetry, ML or release activation.
+cannot approve production live telemetry or release activation.
 
 ### Phase 13 — Private historical telemetry replay
 
@@ -205,27 +198,28 @@ Playback preserves source time and never claims to be real-time data.
 See [historical replay review](docs/historical-replay-review.md) for the bounded
 historical collector, coverage and analytics cross-check, real local WebSocket
 benchmark and private acceptance workflow. A passed review is not production
-live-provider or ML approval.
+live-provider approval.
 
-### Phase 15 — Multi-session historical telemetry and offline research readiness
+### Historical session coverage
 
-See [multi-session research readiness](docs/historical-research-readiness.md)
-for bounded distinct-circuit review, chunked virtual-session processing,
-causal features, leakage-safe evaluation and specific model-use authorization.
-Offline evaluation is not live operational validation or model deployment.
+See [multi-session coverage](docs/historical-session-coverage.md) for bounded
+distinct-circuit review and ordered virtual-clock processing of private archives.
 
-### Phase 16.6 — external processed-archive qualification
+### Processed historical source qualification
 
 See [TracingInsights source qualification](docs/tracinginsights-qualification.md)
-for the private, read-only processed JSON diagnostic. It intentionally
-rejects processed lap telemetry as evidence for the independent-observation
-full-session experiment; actual raw exports and real-data validation remain
-necessary. No live provider or ML inference is enabled.
+for the private read-only processed-lap JSON diagnostic. Processed traces
+are distinct from independent raw session observations and must be identified
+as such. The diagnostic does not yet import this format into the explorer.
 
-### Phase 16.7 — separate lap-level pace experiment
+## Current development priorities
 
-See [single-event lap-level research](docs/lap-level-experiment.md) for the
-private lap/weather CSV workflow, backward-only historical features,
-fixed Ridge/persistence comparison and whole-session exploratory splits.
-This is separate from the raw telemetry experiment and cannot authorize
-live inference or claim cross-circuit model readiness.
+1. Historical ingestion: validate source schema, identity, units, coverage and
+   authorized imports across sessions; keep original source data private.
+2. Real-time telemetry: qualify an authorized active provider and validate
+   normalization, receipt/source timestamps, reconnection and gap handling.
+3. WebSocket streaming: connect validated observations to bounded, resumable
+   dashboards; verify real-session reliability and hosting before public use.
+
+The experimental machine-learning implementation has been removed from this
+branch. No prediction routes, model artifacts or training tasks are shipped.

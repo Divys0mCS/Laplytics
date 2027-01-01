@@ -99,21 +99,6 @@ jobs:
           path: backend/provider-validation-self-test.json
           if-no-files-found: ignore
 
-      - name: Run historical model review self-test (synthetic only)
-        run: |
-          set -o pipefail
-          cd backend
-          python -m scripts.review_historical_pace --self-test | tee historical-review-self-test.json
-          python -c "import json; r=json.load(open('historical-review-self-test.json')); assert r['self_test_passed'] and r['classification']=='test_fixture' and r['assessment']=='synthetic_only' and not r['real_model_approved'] and not r['production_predictions_enabled']"
-
-      - name: Upload synthetic model review evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: historical-review-self-test
-          path: backend/historical-review-self-test.json
-          if-no-files-found: ignore
-
       - name: Verify release review rejects synthetic evidence (offline only)
         run: |
           cd backend
@@ -124,11 +109,10 @@ jobs:
           cd backend
           python -m scripts.review_replay_archive --self-test
 
-      - name: Verify fictional full-session replay and offline research (no external data)
+      - name: Verify fictional full-session replay (no external data)
         run: |
           cd backend
           python -m scripts.review_replay_session --self-test
-          python -m scripts.evaluate_replay_research --self-test
 
       - name: Run integration tests (destructive test database)
         env:

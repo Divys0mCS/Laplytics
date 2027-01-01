@@ -65,7 +65,7 @@ flags. Prefer same-origin HTTPS. `PORT` (1024–65535) overrides `API_PORT`.
 `python -m scripts.serve_historical --check` validates startup without a DB
 connection. The default Docker command retains pre-start migrations; for
 production rollouts take a backup, migrate once, then use the launcher as the
-start command. No live provider or actual model is enabled by this change.
+start command. No live provider is enabled by this change.
 
 The runtime pool has four persistent slots plus two overflow slots per API
 process, a three-second checkout wait, five-minute recycle, and connection

@@ -18,7 +18,7 @@ def main(argv=None):
     except (ValueError, OSError, KeyError, TypeError, OverflowError, RecursionError, AttributeError):
         parser.exit(2, "Source review rejected: check authorization, private path, schema and bounds.\n")
     print(json.dumps(report, allow_nan=False))
-    # Valid diagnostic, but this source format never passes the experiment gate.
+    # Valid diagnostic, but this source format never passes the raw session replay gate.
     return 3
 
 
