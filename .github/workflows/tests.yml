@@ -163,6 +163,13 @@ jobs:
           cd backend
           PYTHONPATH=. python tests/browser/staging_replay_browser.py
 
+      - name: Run chunked historical replay Chromium acceptance (fictional input only)
+        env:
+          REPLAY_TEST_CHUNKED: "true"
+        run: |
+          cd backend
+          PYTHONPATH=. python tests/browser/staging_replay_browser.py
+
       - name: Run processed weekend Chromium acceptance (fictional input only)
         run: |
           cd backend

@@ -52,7 +52,7 @@ function render(data){
   text("operational",quality?(quality.ready_for_private_viewing?"Private viewing ready":"Private viewing not ready")+" · "+quality.complete_car_drivers+"/"+quality.expected_drivers+" drivers with current complete car and location observations":"Readiness unknown");
   text("elapsed",n(d.elapsed_seconds,1));text("attempts",d.attempts);text("retries",d.retries);
   text("received",d.received);text("duplicates",d.duplicates);
-  const reasons={source_exhausted:"Source finished",session_ended:"Session ended",runtime_limit:"Runtime limit reached",
+  const reasons={archive_integrity_failed:"Archive integrity check failed",source_exhausted:"Source finished",session_ended:"Session ended",runtime_limit:"Runtime limit reached",
     operator_cancelled:"Operator stopped the stage",transport_rejected:"Source rejected the connection or protocol",
     transport_interrupted:"Source interruption",retry_budget_exhausted:"Retry budget exhausted",
     unexpected_failure:"Unexpected stage failure"};

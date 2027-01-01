@@ -15,6 +15,10 @@ MAX_ARCHIVE_ROWS = 150_000
 MAX_ARCHIVE_SPAN_SECONDS = 1800
 
 
+class HistoricalReplayRejected(ValueError):
+    """A historical archive became unavailable or failed its integrity check."""
+
+
 @dataclass(frozen=True)
 class ArchivedPacket:
     observed_at: datetime
