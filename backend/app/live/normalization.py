@@ -34,7 +34,7 @@ def normalize_record(raw: RawEvent, manifest: SessionManifest, *,
         raise ValueError("Observation meeting mismatch")
     event = LiveObservation(source=manifest.session.source, session_key=row["session_key"],
         driver_number=row["driver_number"], observed_at=_date(row["date"]),
-        received_at=received_at if received_at is not None else datetime.now(timezone.utc), channels=channels)
+        received_at=received_at if received_at is not None else (raw.received_at if raw.received_at is not None else datetime.now(timezone.utc)), channels=channels)
     if event.session_key != manifest.session.session_key or event.driver_number not in manifest.driver_numbers:
         raise ValueError("Observation outside session manifest")
     return event

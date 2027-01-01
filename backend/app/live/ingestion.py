@@ -2,6 +2,7 @@
 import asyncio
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 from app.live.access import LiveAccessPolicy, SourceMode
@@ -13,6 +14,7 @@ from app.live.discovery import SessionManifest
 class RawEvent:
     topic: str
     payload: dict
+    received_at: datetime | None = None
 
 
 @dataclass(frozen=True)

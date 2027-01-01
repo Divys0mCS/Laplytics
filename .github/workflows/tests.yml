@@ -143,6 +143,14 @@ jobs:
           cd backend
           PYTHONPATH=. python tests/browser/live_dashboard_browser.py
 
+      - name: Run compressed SignalR-shaped fixture dashboard acceptance
+        env:
+          LIVE_INGESTION_SOURCE: signalr_fixture
+          BROWSER_EVIDENCE_DIR: browser-evidence/signalr-fixture
+        run: |
+          cd backend
+          PYTHONPATH=. python tests/browser/live_dashboard_browser.py
+
       - name: Run private staging Chromium acceptance
         env:
           BROWSER_EVIDENCE_DIR: browser-evidence
@@ -165,7 +173,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-dashboard-browser-evidence
-          path: backend/browser-evidence/*.png
+          path: backend/browser-evidence/**/*.png
           if-no-files-found: ignore
 
   compose-smoke:

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     enable_public_openf1: bool = False
     enable_private_weekend_history: bool = False
     enable_live_fixture: bool = False
+    live_ingestion_source: Literal["fixture", "signalr_fixture"] = "fixture"
     live_fixture_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     cors_origins: str = "http://localhost,http://127.0.0.1"
     redis_url: str = "redis://localhost:6379/0"
@@ -68,6 +70,8 @@ def validate_runtime_settings(config: Settings) -> None:
     secret = config.secret_key
     if len(secret) < 32 or secret != secret.strip() or len(set(secret)) < 8:
         raise ValueError("Production SECRET_KEY requires a separate strong random value")
+    if config.live_ingestion_source != "fixture":
+        raise ValueError("Production cannot enable the SignalR fixture adapter")
     if config.debug or config.enable_live_fixture or config.enable_private_weekend_history or config.run_integration_tests or config.allow_test_db_reset:
         raise ValueError("Production cannot enable debug, synthetic live fixtures or integration reset flags")
     try:

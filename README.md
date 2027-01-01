@@ -231,3 +231,10 @@ documents paired lap/weather CSV validation, atomic private local import and
 the dashboard at /weekend.html. It retains missing timing and source flags
 without claiming high-frequency telemetry. No dataset is bundled with this
 feature.
+
+### P20.1 — offline compressed telemetry source
+
+See the [offline adapter guide](docs/signalr-offline-adapter.md) to switch
+between the existing synthetic source and fictional compressed SignalR-shaped
+messages without changing the WebSocket protocol or dashboard. No provider
+connection is included.

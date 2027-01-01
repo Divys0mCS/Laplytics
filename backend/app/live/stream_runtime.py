@@ -3,12 +3,14 @@ import asyncio
 import logging
 from collections.abc import Sequence
 
+from app.config.settings import settings
 from app.live.access import LiveAccessPolicy, SourceMode
 from app.live.contracts import LiveObservation
 from app.live.ingestion import BatchResult, IngestionStats, ingest
 from app.live.normalization import normalize_record
 from app.live.replay import FIXTURE_PATH, load_replay
 from app.live.stream_broker import StreamBroker
+from app.live.signalr_fixture import SignalRFixtureSource
 from app.live.stream_state import StreamState
 
 logger = logging.getLogger(__name__)
@@ -37,6 +39,10 @@ class FixtureRuntime:
             FIXTURE_PATH, mode=SourceMode.FIXTURE, policy=self.policy, session_key=1, speed=speed)
         if self.source.mode != SourceMode.FIXTURE or not self.source.manifest.session.source.startswith("fixture:"):
             raise ValueError("FixtureRuntime accepts only synthetic sources")
+        if settings.live_ingestion_source == "signalr_fixture":
+            if settings.environment not in {"development", "test"}:
+                raise ValueError("SignalR fixture adapter is local/test only")
+            self.source = SignalRFixtureSource(self.source)
         self.broker = StreamBroker(StreamState(self.source.manifest, self.source.mode,
             self.policy, history_size=history_size), queue_size=queue_size, max_clients=max_clients)
         self.stats = IngestionStats()
