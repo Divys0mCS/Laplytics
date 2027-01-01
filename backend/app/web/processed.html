@@ -19,11 +19,15 @@
 <h2>Imported laps</h2>
 <form id="processed-form">
 <label>Season (optional)<input id="processed-season" type="number" min="1950" max="2100" placeholder="All imported seasons"></label>
+<label>Imported session<select id="processed-scope" disabled><option value="">All imported sessions</option></select></label>
+<p id="processed-scope-status" role="status" class="processed-caption"></p>
 <label>Source session key (optional)<input id="processed-session-key" type="number" min="1" max="2147483647" placeholder="All source sessions"></label>
 <button type="submit">Load laps</button>
 </form>
+<button type="button" id="processed-more-scopes" hidden>More sessions</button>
 <p id="processed-catalog-status" role="status">Loading imported traces…</p>
 <button type="button" id="processed-more" hidden>Load more laps</button>
+<label>Filter loaded primary laps<input id="processed-driver-filter" type="search" placeholder="Driver code or lap number"></label>
 <label class="primary-select">Primary lap<select id="processed-primary" disabled><option>Choose lap</option></select></label>
 <label class="reference-select">Reference (same source session)<select id="processed-reference" disabled><option value="">No reference</option></select></label>
 </section>
@@ -34,7 +38,14 @@
 <p id="processed-analysis-status" role="status">Choose an imported lap.</p>
 <div id="processed-content" hidden>
 <div id="processed-legend" class="processed-legend"></div>
-<canvas id="processed-chart" role="img" aria-label="Selected processed telemetry samples versus source-relative seconds"></canvas>
+<div class="processed-plot-wrap"><canvas id="processed-chart" role="img" aria-label="Selected processed telemetry samples versus source-relative seconds"></canvas><div id="processed-marker" aria-hidden="true" hidden></div></div>
+<div class="inspection" aria-labelledby="inspection-title">
+<div class="inspection-heading"><h3 id="inspection-title">Inspect recorded samples</h3><output id="processed-time" for="processed-cursor">—</output></div>
+<label for="processed-cursor">Source-relative time (seconds)</label><input type="range" id="processed-cursor" min="0" max="0" step="any" value="0" disabled>
+<div class="inspection-actions"><button type="button" id="processed-play" disabled>Play samples</button><button type="button" id="processed-reset" disabled>Reset cursor</button><label>Speed<select id="processed-play-speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label></div>
+<div class="processed-table"><table><thead><tr><th>Lap</th><th>Sample time (s)</th><th>Speed (km/h)</th><th>Throttle (%)</th><th>Brake</th><th>Gear</th><th>RPM</th></tr></thead><tbody id="processed-inspection"></tbody></table></div>
+<p class="processed-caption">Viewer playback uses recorded source-relative samples only. Readouts show the last actual sample at or before the cursor, up to 0.25 seconds old; gaps and missing values remain blank. Not a live feed or synchronized race clock.</p>
+</div>
 <p class="processed-caption">Source-relative seconds as supplied. Lines break at missing values and gaps greater than one second.</p>
 <div class="processed-table"><table><thead><tr><th>Lap</th><th>Samples</th><th>Missing channel values</th><th>Source time span (s)</th><th>Largest gap (s)</th></tr></thead><tbody id="processed-rows"></tbody></table></div>
 </div>

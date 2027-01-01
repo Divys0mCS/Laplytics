@@ -8,6 +8,7 @@ import socket
 from tempfile import TemporaryDirectory
 
 from playwright.async_api import async_playwright, expect
+from browser_launcher import launch_chromium
 from uvicorn import Config, Server
 
 from app.live.staging.archive import ArchivedReplay, load_archive
@@ -75,10 +76,7 @@ async def run(directory):
                     raise RuntimeError("Replay stage exited")
                 await asyncio.sleep(.01)
             async with async_playwright() as p:
-                options = {"headless": True}
-                if os.environ.get("REPLAY_TEST_CHROMIUM"):
-                    options["executable_path"] = os.environ["REPLAY_TEST_CHROMIUM"]
-                browser = await p.chromium.launch(**options)
+                browser = await launch_chromium(p)
                 page = await browser.new_page(viewport={"width": 1440, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -98,6 +96,15 @@ async def run(directory):
                     await expect(page.locator("#timing-note")).to_contain_text("not established")
                     await expect(page.locator("#model")).to_have_count(0)
                     await expect(page.locator("#operational")).to_contain_text("Private viewing")
+                    await page.locator("#freeze-view").click()
+                    await expect(page.locator("#viewer-note")).to_contain_text("Display paused")
+                    await expect(page.locator("#freeze-view")).to_have_text("Resume display")
+                    frozen=await page.locator("#accepted").inner_text()
+                    await page.wait_for_timeout(600)
+                    assert await page.locator("#accepted").inner_text()==frozen
+                    await page.locator("#freeze-view").click()
+                    await expect(page.locator("#viewer-note")).to_be_hidden()
+                    await expect(page.locator("#freeze-view")).to_have_text("Pause display")
                     await page.set_viewport_size({"width": 390, "height": 844})
                     await page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth")
                     await expect(page.locator("#state")).to_have_text("completed", timeout=18000)

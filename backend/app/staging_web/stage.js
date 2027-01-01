@@ -1,10 +1,32 @@
 import {drawCharts} from "./live-charts.mjs";
 import {canvasContext,DRIVER_COLORS} from "./live-map.mjs";
+import {ViewerState,TERMINAL_STATES,retryDelay,VIEWER_IDLE_MS} from "./viewer-state.mjs";
 
 const $=id=>document.getElementById(id), text=(id,value)=>{$(id).textContent=value;};
 const n=(v,digits=0)=>Number.isFinite(v)?v.toFixed(digits):"—";
 const ms=v=>Number.isFinite(v)?(v/1000).toFixed(3):"—";
 let socket=null,manifest=null,last=null,terminal=false;
+let retryTimer=null,idleTimer=null,retryCount=0,leaving=false;
+const viewer=new ViewerState();
+function cancelTimers(){clearTimeout(retryTimer);clearTimeout(idleTimer);retryTimer=idleTimer=null;}
+function updateFreeze(){
+  $("freeze-view").disabled=!viewer.latest||TERMINAL_STATES.has(viewer.latest.status);
+  text("freeze-view",viewer.paused?"Resume display":"Pause display");
+  $("viewer-note").hidden=!viewer.paused;
+  if(viewer.paused)text("viewer-note","Display paused · shown metrics are a retained snapshot, not current. Source and recording time continue. Resume to jump to the latest viewer snapshot.");
+}
+function resetViewer(){viewer.clear();updateFreeze();}
+function watch(ws){
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(()=>{if(socket===ws&&!terminal)ws.close();},VIEWER_IDLE_MS);
+}
+function reconnectLater(){
+  const delay=retryDelay(retryCount);
+  if(delay===null){connection("Viewer disconnected · reconnect manually","error");return;}
+  retryCount++;
+  connection("Viewer disconnected · retry "+retryCount+"/3","retry");
+  retryTimer=setTimeout(()=>connect(false),delay);
+}
 const fields=["speed","throttle","brake","gear","rpm","mean","peak","mean-throttle","brake-share","delta","samples"];
 function connection(label,kind){text("connection-state",label);$("connection-state").dataset.state=kind;}
 function clear(){
@@ -61,21 +83,25 @@ function render(data){
   const state={manifest:data.manifest,lastObserved:data.trace.length?Date.parse(data.trace.at(-1).observed_at):null,samples:()=>data.trace};
   drawCharts($("traces"),state,data.selected_driver,15);positions(rows);
 }
-function connect(){
-  if(!manifest)return;
-  const prev=socket;socket=null;prev?.close();clear();terminal=false;
+function connect(manual=true){
+  if(!manifest||leaving)return;
+  cancelTimers();if(manual)retryCount=0;
+  const prev=socket;socket=null;prev?.close();resetViewer();clear();terminal=false;
   const url=new URL("/api/stage/ws",location.href);url.protocol=location.protocol==="https:"?"wss:":"ws:";
   url.searchParams.set("driver",$("driver").value);
   if($("reference").value)url.searchParams.set("reference",$("reference").value);
-  const ws=new WebSocket(url);socket=ws;connection("Connecting","retry");
+  const ws=new WebSocket(url);socket=ws;connection("Connecting","retry");watch(ws);
   ws.onmessage=e=>{if(socket!==ws)return;try{
     const data=JSON.parse(e.data);
     if(data.selected_driver!==Number($("driver").value)||!Array.isArray(data.drivers)||!Array.isArray(data.trace))throw Error();
-    render(data);terminal=["completed","stopped","failed"].includes(data.status);
-    connection(terminal?data.status:"Connected · "+data.status,terminal?(data.status==="failed"?"error":"complete"):"connected");
-  }catch{ws.close();clear();connection("Invalid stage response","error");}};
-  ws.onclose=()=>{if(socket!==ws)return;if(!terminal){clear();connection("Viewer disconnected","error");}};
-  ws.onerror=()=>{if(socket===ws)connection("Viewer connection failed","error");};
+    const shown=viewer.receive(data);
+    if(shown)render(shown);updateFreeze();
+    terminal=TERMINAL_STATES.has(data.status);retryCount=0;
+    if(terminal)clearTimeout(idleTimer);else watch(ws);
+    connection(terminal?data.status:"Connected · "+data.status+(viewer.paused?" · display paused":""),terminal?(data.status==="failed"?"error":"complete"):"connected");
+  }catch{terminal=true;cancelTimers();resetViewer();ws.close();clear();connection("Invalid stage response","error");}};
+  ws.onclose=()=>{if(socket!==ws||leaving)return;clearTimeout(idleTimer);if(!terminal){resetViewer();clear();reconnectLater();}};
+  ws.onerror=()=>{if(socket===ws&&!terminal)connection("Viewer connection failed","error");};
 }
 async function initialize(){
   try{
@@ -94,7 +120,7 @@ async function initialize(){
     }
     text("session",manifest.session.name);
     for(const id of ["driver","reference"]){
-      const select=$(id);
+      const select=$(id);select.replaceChildren();
       if(id==="reference")select.add(new Option("None",""));
       for(const driver of manifest.drivers)select.add(new Option(driver.name+" #"+driver.driver_number,driver.driver_number));
     }
@@ -102,7 +128,12 @@ async function initialize(){
     connect();
   }catch{connection("Local stage unavailable","error");}
 }
-$("driver").addEventListener("change",connect);$("reference").addEventListener("change",connect);
+$("driver").addEventListener("change",()=>connect());$("reference").addEventListener("change",()=>connect());
+$("freeze-view").addEventListener("click",()=>{
+  if(viewer.paused){const frame=viewer.resume();if(frame)render(frame);connection("Connected · "+frame.status,"connected");}
+  else if(viewer.pause())connection("Display paused · source continues","connected");
+  updateFreeze();
+});
 $("reconnect").addEventListener("click",()=>manifest?connect():initialize());
-window.addEventListener("pagehide",()=>socket?.close());new ResizeObserver(()=>{if(last)render(last);}).observe($("traces"));
+window.addEventListener("pagehide",()=>{leaving=true;cancelTimers();socket?.close();});new ResizeObserver(()=>{if(last)render(last);}).observe($("traces"));
 initialize();

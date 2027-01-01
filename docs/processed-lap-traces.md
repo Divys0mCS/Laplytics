@@ -80,3 +80,6 @@ public redistribution.
 Unit, integration, and browser acceptance use original fictional files.
 Real-data parser acceptance remains pending authorized per-lap JSON files;
 lap/weather CSVs and empty telemetry CSVs do not substitute for them.
+
+For session-inventory navigation and interactive source-relative sample
+inspection/playback, see the [historical workspace guide](historical-workspace.md).
