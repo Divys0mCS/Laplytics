@@ -8,6 +8,10 @@ on:
     branches: [main, "phase-*", "fix/ci-baseline"]
   workflow_dispatch:
 
+# CI only reads repository contents; all other GITHUB_TOKEN scopes are disabled.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,6 +39,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -157,6 +163,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
