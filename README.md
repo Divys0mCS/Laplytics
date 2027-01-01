@@ -179,3 +179,10 @@ See [historical model review](docs/historical-model-review.md) for the
 synthetic-only self-test, authorized dataset audit, reproducible event-level
 baseline comparisons and receipt-order replay gates. No real-data model has
 been evaluated or approved for inference.
+
+### Phase 11 — Production readiness
+
+For bounded historical startup, loopback monitoring, private-stage coverage,
+database TLS/recovery and the local/deployment acceptance checklist, see
+[production readiness and operating runbook](docs/production-readiness.md).
+The public historical app remains separate from private provider staging.

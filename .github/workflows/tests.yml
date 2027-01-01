@@ -8,6 +8,10 @@ on:
     branches: [main, "phase-*", "fix/ci-baseline"]
   workflow_dispatch:
 
+# CI only reads repository contents; all other GITHUB_TOKEN scopes are disabled.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,6 +39,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -151,3 +157,17 @@ jobs:
           name: live-dashboard-browser-evidence
           path: backend/browser-evidence/*.png
           if-no-files-found: ignore
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Disposable Compose startup and outage recovery
+        run: bash tests/ops/compose-smoke.sh
