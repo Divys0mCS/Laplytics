@@ -64,6 +64,20 @@ jobs:
           cd backend
           python -m pytest tests/unit -q
 
+      - name: Run synthetic stage load and recovery acceptance
+        run: |
+          set -o pipefail
+          cd backend
+          python -m scripts.run_stage_soak --seconds 180 --drivers 20 --hz 4 --gap-at 30 --gap-at 90 --gap-at 150 | tee stage-soak-evidence.json
+
+      - name: Upload synthetic load report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-soak-evidence
+          path: backend/stage-soak-evidence.json
+          if-no-files-found: ignore
+
       - name: Run integration tests (destructive test database)
         env:
           ENVIRONMENT: test
