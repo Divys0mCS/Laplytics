@@ -1,9 +1,10 @@
-# Processed historical archive qualification
+# P16.6 — Processed external archive qualification
 
 ## Decision
 
 TracingInsights is a candidate historical analysis source, not a substitute
-for independently timed raw car/location observations. A successful review of its
+for the independent car/location observations required by the existing
+Phase 16 full-session research experiment. A successful review of its
 processed per-lap JSON must never produce a successful raw archive gate.
 
 Sources: [data archives](https://tracinginsights.com/data/),
@@ -47,7 +48,7 @@ $env:LAPLYTICS_REPLAY_APPROVAL_REFERENCE = Read-Host "Private source-review auth
 python -m scripts.review_tracinginsights --session data/private/ti-session --driver AAA --confirm-private-authorization
 ```
 
-The CLI does not fetch data, scrape the website, normalize
+The CLI does not fetch data, scrape the website, train a model, normalize
 processed samples to OpenF1 packets, save a file, or alter the public app.
 Keep any local report private. An aggregate JSON report records:
 
@@ -60,7 +61,7 @@ Keep any local report private. An aggregate JSON report records:
   interval is the median of each inspected lap's median interval, not
   a raw session sampling-rate estimate.
 - Presence of source/timestamp columns, an exact-content fingerprint, and
-  explicit negative raw-provenance, coverage flags.
+  explicit negative raw-provenance, coverage and ML-enablement flags.
 
 The diagnostic reads one file at a time, up to 4 MiB per file, 64 MiB total,
 512 files and 500,000 processed samples; a selected driver may list up to
@@ -71,8 +72,9 @@ are rejected; missing measurements are never synthesized or clipped.
 Field presence does not verify observation provenance.
 
 Exit 3 means the diagnostic ran but the processed format is ineligible for
-raw independent-observation replay (including when every listed lap is present).
-Exit 2 means an authorization, schema, path or resource-limit error. Neither exit permits production activation. Tests use original fictional JSON.
+the observed-source experiment (including when every listed lap is present).
+Exit 2 means an authorization, schema, path or resource-limit error. Neither
+exit permits ML or production activation. Tests use original fictional JSON.
 
 ## Remaining real-data acceptance
 
@@ -82,9 +84,11 @@ source flags/timestamps and source session/meeting/circuit identities.
 Verify their identity crosswalk and chronological coverage independently;
 do not present this processed JSON or a merged/resampled CSV as that raw
 source. Materialize the existing private archive format only when the source
-contract is met. Keep processed lap telemetry separate from raw session replay; an importer
-for historical lap comparisons must explicitly identify its processed source.
+contract is met. Use the Phase 16 experiment's existing 6–12 session,
+two-circuit-per-role and previously-reviewed-circuit exclusion gates.
+The untouched test partition must not be used to tune the candidate.
 
-No external data, private approval reference or archive report belongs in
-version control. Full raw-session integration and original provider receipts
-remain unverified.
+No external data, private approval reference, archive report, or model
+artifact belongs in version control. Full raw-session integration, successful
+real experiment evaluation, original provider receipts and production
+activation remain unverified.

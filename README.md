@@ -221,5 +221,10 @@ as such. The diagnostic does not yet import this format into the explorer.
 3. WebSocket streaming: connect validated observations to bounded, resumable
    dashboards; verify real-session reliability and hosting before public use.
 
-The experimental machine-learning implementation has been removed from this
-branch. No prediction routes, model artifacts or training tasks are shipped.
+## Archived ML snapshot (draft branch only)
+
+This branch preserves the pre-cleanup experimental ML implementation for
+future research. It must not be merged or deployed until authorized data,
+a revised evaluation protocol, and independent validation are available.
+See [ML archive handoff](docs/ml-archive.md). The telemetry-first roadmap
+remains the active project plan.

@@ -6,7 +6,7 @@ cross-check and combined review. OpenF1's [documentation](https://openf1.org/doc
 and [access information](https://openf1.org/) distinguish free no-authentication
 historical personal/educational use from paid real-time access. Check current
 terms before collection, retention or other use. This path does not authorize
-public redistribution, real-time access or production release.
+public redistribution, model training, real-time access or production release.
 
 ## 1. Collect a short historical sample locally
 
@@ -65,7 +65,7 @@ It checks original car/location timestamps, normalized values and availability,
 with no future observation used. It requires at least one available aligned
 comparison and no mismatches/conflicts or truncated reference windows. It
 does not establish original provider availability or validate lap timing,
-physical sensor accuracy.
+physical sensor accuracy or ML.
 
 ## 3. Benchmark and combined acceptance
 
@@ -87,7 +87,7 @@ throughput number is a live-source latency measurement or capacity guarantee.
 The combined review checks quality, analytics and packet accounting and
 returns 0 for a passed private review, 3 for a limited review, 2 if rejected
 or interrupted. A successful review cannot enable production live streaming,
-or approve rights. Archive provenance remains operator-declared.
+approve rights, or certify real ML. Archive provenance remains operator-declared.
 
 The offline CI self-test generates fictional data and only connects to a
 local test socket. It returns classification `synthetic_self_test` and
@@ -106,5 +106,5 @@ assessment `synthetic_only`, never genuine archive or live evidence:
 Open http://127.0.0.1:8765/ immediately. The archive is historical, not live.
 The public historical application and Phase 12 release gates remain unchanged.
 Real live provider handshake, original timing availability, sustained official
-session processing and 24-hour hosting are independent remaining
+session processing, ML validation and 24-hour hosting are independent remaining
 operational checkpoints.

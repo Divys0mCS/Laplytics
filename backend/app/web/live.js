@@ -3,6 +3,7 @@ import {drawCharts} from "./live-charts.mjs";
 import {timingRows, lapTime, gapTime} from "./live-timing.mjs";
 import {summarizeCar,compareDrivers} from "./live-analytics.mjs";
 import {LiveConnection} from "./live-connection.mjs";
+import {ForecastRequest,predictionKey} from "./live-prediction.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
@@ -15,9 +16,16 @@ let available = false, selected = null, reference = null, queued = false;
 const driverRows = new Map();
 const value = (v, digits=0) => Number.isFinite(v) ? v.toFixed(digits) : "—";
 const text = (id, v) => { $(id).textContent = v; };
+const prediction = new ForecastRequest(SESSION_KEY,(result,label)=>{
+  text("forecast-status",label);
+  text("forecast-value",lapTime(result?.prediction_ms));
+  text("forecast-baseline",lapTime(result?.baseline_ms));
+  text("forecast-range",result?lapTime(result.lower_ms)+" – "+lapTime(result.upper_ms):"—");
+});
+let connected=false;
 const controller = new LiveConnection({state,base:location.href,onFrame:schedule,onChange:({label,kind,active})=>{
   text("connection-state",label);$("connection-state").dataset.state=kind;
-  connect.disabled=!available||active;disconnect.disabled=!active;schedule();
+  connect.disabled=!available||active;disconnect.disabled=!active;connected=kind==="connected";schedule();
 }});
 function render() {
   const manifest = state.manifest, drivers = manifest?.drivers || [];
@@ -97,6 +105,9 @@ function render() {
   text("analytics-coverage",analysis.sampleCount?windowSeconds+" s window · "+analysis.sampleCount+" car samples · "+
     analysis.speedCount+" speed / "+analysis.throttleCount+" throttle / "+analysis.brakeCount+" brake measurements":
     "No analytics coverage.");
+  prediction.update(predictionKey(state,selected,connected&&available),
+    !available?"Synthetic inference disabled or unavailable.":state.status==="completed"?"Replay complete · no next-lap forecast.":
+    !connected?"Connect replay to request a forecast.":"Awaiting a completed lap.");
   text("car-observed", observation ? "Source observation: " + observation.observed_at : "No car observation received.");
 }
 function schedule() {

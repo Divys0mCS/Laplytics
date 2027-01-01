@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from app.live.staging.session_replay import review_session_chunks
-from app.live.staging.archive_fixture import fictional_chunk, FIXTURE_ENV
+from app.live.staging.research_fixture import fictional_chunk, FIXTURE_ENV
 
 
 def self_test():
