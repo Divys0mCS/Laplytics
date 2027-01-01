@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.async_api import async_playwright, expect
+from browser_launcher import launch_chromium
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -47,10 +48,7 @@ async def run():
                     raise RuntimeError("Server stopped")
                 await asyncio.sleep(.01)
             async with async_playwright() as p:
-                options={"headless":True}
-                if os.environ.get("REPLAY_TEST_CHROMIUM"):
-                    options["executable_path"]=os.environ["REPLAY_TEST_CHROMIUM"]
-                browser=await p.chromium.launch(**options)
+                browser=await launch_chromium(p)
                 try:
                     page=await browser.new_page(viewport={"width":1440,"height":900})
                     errors=[]

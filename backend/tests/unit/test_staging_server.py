@@ -38,34 +38,69 @@ def test_local_stage_scope_and_demo_report():
 
 
 def test_four_viewers_share_one_producer_and_reconnect_without_restarting():
+    """Use real loopback WebSockets, not concurrent TestClient exit stacks."""
     import asyncio
-    from contextlib import ExitStack
+    from contextlib import AsyncExitStack
+    import json
+    import socket
 
-    source=dashboard_source(speed=0)
-    config=StageConfig(source.manifest,SourceMode.FIXTURE)
-    starts=[]
-    async def packets():
-        starts.append(1)
-        async for p in demo_packets(dashboard_source(speed=0)):
-            yield p
-            await asyncio.sleep(.001)
-    app=create_stage_app(config,packets,interval=.1)
-    with TestClient(app,base_url=BASE,client=("127.0.0.1",40000)) as client:
-        with ExitStack() as sockets:
-            viewers=[sockets.enter_context(client.websocket_connect(
-                f"ws://127.0.0.1:8765/api/stage/ws?driver={driver}",headers={"origin":BASE}))
-                for driver in (11,22,33,44)]
-            for viewer,driver in zip(viewers,(11,22,33,44)):
-                assert viewer.receive_json()["selected_driver"]==driver
-            with pytest.raises(WebSocketDisconnect):
-                with client.websocket_connect("ws://127.0.0.1:8765/api/stage/ws?driver=11",headers={"origin":BASE}):
-                    pass
-            viewers[0].send_json({"command":"pause"})
-            # The private endpoint is read-only; application messages close only
-            # that viewer and cannot affect the source or another viewer.
-            frame=viewers[1].receive_json()
-            assert frame["selected_driver"]==22
-            assert len(starts)==1
-        with client.websocket_connect("ws://127.0.0.1:8765/api/stage/ws?driver=11",headers={"origin":BASE}) as ws:
-            assert ws.receive_json()["selected_driver"]==11
-        assert len(starts)==1
+    from uvicorn import Config,Server
+    from websockets.asyncio.client import connect
+    from websockets.exceptions import InvalidStatus
+
+    async def run():
+        source=dashboard_source(speed=0)
+        config=StageConfig(source.manifest,SourceMode.FIXTURE)
+        starts=[]
+        keep_running=asyncio.Event()
+
+        async def packets():
+            starts.append(1)
+            stream=demo_packets(dashboard_source(speed=0))
+            try:
+                yield await anext(stream)
+                await keep_running.wait()
+            finally:
+                await stream.aclose()
+
+        listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+        listener.bind(("127.0.0.1",0))
+        port=listener.getsockname()[1]
+        origin=f"http://127.0.0.1:{port}"
+        base=f"ws://127.0.0.1:{port}/api/stage/ws?driver="
+        app=create_stage_app(config,packets,port=port,interval=.1)
+        server=Server(Config(app,log_level="error",proxy_headers=False))
+        serving=asyncio.create_task(server.serve(sockets=[listener]))
+        try:
+            async with asyncio.timeout(10):
+                while not server.started:
+                    if serving.done():
+                        serving.result()
+                        raise RuntimeError("Stage failed to start")
+                    await asyncio.sleep(.01)
+                async with AsyncExitStack() as sockets:
+                    viewers=[await sockets.enter_async_context(connect(base+str(driver),origin=origin))
+                             for driver in (11,22,33,44)]
+                    for viewer,driver in zip(viewers,(11,22,33,44)):
+                        assert json.loads(await viewer.recv())["selected_driver"]==driver
+                    with pytest.raises(InvalidStatus) as exc:
+                        async with connect(base+"11",origin=origin):
+                            pytest.fail("Fifth viewer should be rejected")
+                    assert exc.value.response.status_code==403
+                    await viewers[0].send(json.dumps({"command":"pause"}))
+                    await viewers[0].wait_closed()
+                    assert json.loads(await viewers[1].recv())["selected_driver"]==22
+                    assert len(starts)==1
+                    # Closed connection releases the slot; reconnect without
+                    # restarting the producer or changing another viewer.
+                    async with connect(base+"11",origin=origin) as rejoined:
+                        assert json.loads(await rejoined.recv())["selected_driver"]==11
+                    assert len(starts)==1
+        finally:
+            keep_running.set()
+            server.should_exit=True
+            try:
+                await asyncio.wait_for(serving,5)
+            finally:
+                listener.close()
+    asyncio.run(run())

@@ -5,6 +5,7 @@ from pathlib import Path
 import socket
 
 from playwright.async_api import async_playwright,expect
+from browser_launcher import launch_chromium
 from uvicorn import Config,Server
 
 from app.live.access import SourceMode
@@ -34,7 +35,7 @@ async def run():
                     raise RuntimeError("Stage server exited")
                 await asyncio.sleep(.01)
             async with async_playwright() as p:
-                browser=await p.chromium.launch(headless=True)
+                browser=await launch_chromium(p)
                 page=await browser.new_page(viewport={"width":1440,"height":1000})
                 errors=[]
                 page.on("pageerror",lambda error:errors.append(str(error)))
