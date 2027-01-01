@@ -7,14 +7,16 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/workspace-shell.css">
 <link rel="stylesheet" href="/overview.css">
+<link rel="stylesheet" href="/pitwall-theme.css">
 <script type="module" src="/overview.mjs"></script>
 </head>
 <body class="overview-page">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="workspace-header">
   <a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a>
   <nav class="mode-nav" aria-label="Workspace"><a href="/overview.html" aria-current="page">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/processed.html">Processed traces</a><a href="/live.html">Live telemetry</a></nav>
 </header>
-<main class="overview">
+<main id="main-content" tabindex="-1" class="overview">
   <div class="overview-title">
     <div><h1>Telemetry workspace</h1><p>Explore completed sessions, compare driver performance and monitor available streams.</p></div>
     <button type="button" id="refresh-status">Refresh status</button>

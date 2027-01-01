@@ -13,7 +13,8 @@ def test_offline_runner_covers_all_acceptance_and_strips_secrets(monkeypatch):
     calls=[]
     monkeypatch.setattr(subprocess,"run",lambda cmd,**kw:calls.append((cmd,kw)))
     assert suite.main([])==0
-    assert len(calls)==9
+    assert len(calls)==10
+    assert any(cmd[-1].endswith("pitwall_theme_browser.py") for cmd,_ in calls)
     assert all("OPENF1_PASSWORD" not in kw["env"] and kw["env"]["INGESTION_MODE"]=="replay" for _,kw in calls)
     assert any(kw["env"]["REPLAY_TEST_CHUNKED"]=="true" for _,kw in calls)
     assert any(kw["env"]["LIVE_INGESTION_SOURCE"]=="signalr_fixture" for _,kw in calls)

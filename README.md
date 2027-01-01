@@ -247,3 +247,10 @@ Open http://localhost:8000/overview.html for the shared workspace navigation
 and local API, database, imported-history and synthetic-stream status. The
 overview never starts a provider connection or a replay, and existing page
 URLs are unchanged.
+
+### P24.1 — Carbon pit-wall theme
+
+All five workspace pages use the shared local theme, accessible keyboard
+navigation, and the existing telemetry/control logic. See the
+[pit-wall UI guide](docs/pitwall-ui.md) for scope and testing. The car viewport,
+team liveries and larger dashboard layout changes follow in separate phases.

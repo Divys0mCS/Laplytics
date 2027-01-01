@@ -7,11 +7,13 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/workspace-shell.css">
 <link rel="stylesheet" href="/weekend.css">
+<link rel="stylesheet" href="/pitwall-theme.css">
 <script type="module" src="/weekend.mjs"></script>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="workspace-header"><a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a><nav class="mode-nav" aria-label="Workspace"><a href="/overview.html">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html" aria-current="page">Weekend history</a><a href="/processed.html">Processed traces</a><a href="/live.html">Live telemetry</a></nav></header>
-<main class="weekend">
+<main id="main-content" tabindex="-1" class="weekend">
 <div class="weekend-heading"><div><p class="eyebrow">Historical telemetry</p><h1>Weekend history</h1><p class="subtle">Recorded lap timing, speed checkpoints, tyre information and session weather. <a href="/processed.html">Compare processed traces</a>.</p></div><span class="source-tag">Private · processed data</span></div>
 <section class="weekend-controls">
   <form id="weekend-form">

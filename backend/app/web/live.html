@@ -7,11 +7,13 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/workspace-shell.css">
 <link rel="stylesheet" href="/live.css">
+<link rel="stylesheet" href="/pitwall-theme.css">
 <script type="module" src="/live.js"></script>
 </head>
 <body class="live-page">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="workspace-header"><a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a><nav class="mode-nav" aria-label="Workspace"><a href="/overview.html">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/processed.html">Processed traces</a><a href="/live.html" aria-current="page">Live telemetry</a></nav></header>
-<main>
+<main id="main-content" tabindex="-1">
   <div class="live-heading">
     <div><h1>Live telemetry</h1><p id="live-source">Synthetic replay only · Not an actual F1 session</p></div>
     <div class="live-actions"><span id="connection-state" data-state="idle" role="status">Disconnected</span><button id="connect-stream" type="button" disabled>Connect replay</button><button id="disconnect-stream" type="button" disabled>Disconnect</button></div>
