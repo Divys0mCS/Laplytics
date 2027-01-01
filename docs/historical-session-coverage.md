@@ -60,3 +60,10 @@ excerpts should return limited coverage, even if processing/accounting pass.
 The self-test generates a fictional one-hour session of two drivers and four
 chunks (14,400 observations). It makes no external network requests and cannot
 be counted as genuine full-session evidence.
+
+## P21.4 — Continuous playback from approved chunks
+
+After preparing and reviewing chunks, use the
+[private chunked historical viewer](chunked-historical-playback.md) to replay
+them continuously over the existing staging WebSocket. Preflight and playback
+are distinct from the coverage certification above.

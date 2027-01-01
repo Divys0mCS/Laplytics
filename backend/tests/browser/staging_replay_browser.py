@@ -12,6 +12,7 @@ from uvicorn import Config, Server
 
 from app.live.staging.archive import ArchivedReplay, load_archive
 from app.live.staging.config import replay_config
+from app.live.staging.chunked_playback import prepare_chunked_replay,ChunkedReplay
 from app.live.staging.server import create_stage_app
 from scripts.prepare_replay_manifest import prepare
 
@@ -36,9 +37,24 @@ def make_source(directory):
             positions.append(dict(row, position=i+1))
     for name, rows in (("car", cars), ("location", locations), ("position", positions)):
         (directory / f"{name}.json").write_text(json.dumps(rows))
-    source = ArchivedReplay(load_archive(config, car_data=directory/"car.json",
-                                         location=directory/"location.json",
-                                         position=directory/"position.json"), speed=2)
+    if os.environ.get("REPLAY_TEST_CHUNKED")=="true":
+        chunks=[]
+        boundary=(start+timedelta(seconds=12)).isoformat()
+        for i in range(2):
+            chunk=directory/f"chunk-{i}"
+            chunk.mkdir()
+            (chunk/"manifest.json").write_text(manifest.model_dump_json())
+            for name,rows in (("car",cars),("location",locations),("position",positions)):
+                selected=[row for row in rows if (row["date"]<boundary)==(i==0)]
+                (chunk/f"{name}.json").write_text(json.dumps(selected))
+            chunks.append(chunk)
+        plan=prepare_chunked_replay(chunks,confirm_private_authorization=True,
+            env={"LAPLYTICS_REPLAY_APPROVAL_REFERENCE":"fictional test only"})
+        config,source=plan.config,ChunkedReplay(plan,speed=2)
+    else:
+        source = ArchivedReplay(load_archive(config, car_data=directory/"car.json",
+                                             location=directory/"location.json",
+                                             position=directory/"position.json"), speed=2)
     return config, source
 
 

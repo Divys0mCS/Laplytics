@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from app.live.access import SourceMode
 from app.live.staging.config import StageConfig
+from app.live.staging.archive import HistoricalReplayRejected
 from app.live.staging.transport import TransportInterrupted, TransportRejected
 
 
@@ -82,6 +83,9 @@ async def run_stage(config: StageConfig, source_factory, consume, on_gap, report
                         await stream.aclose()
                 await sleep(min(15, 2 ** (report.retries - 1)))
                 config.require()
+    except HistoricalReplayRejected:
+        report.status = "failed"
+        report.last_failure = report.stop_reason = "archive_integrity_failed"
     except TransportRejected:
         report.status = "failed"
         report.last_failure = report.stop_reason = "transport_rejected"
