@@ -12,6 +12,7 @@ from app.prediction.historical.dataset import Dataset, Lap
 from app.prediction.historical.features import causal_history, split_events, vector
 from app.prediction.historical.model import Result
 from app.prediction.historical.monitor import Monitor
+from app.prediction.historical.provenance import require_same_corpus
 
 
 @dataclass(frozen=True)
@@ -76,8 +77,7 @@ class ShadowDriver:
 
 
 def replay_holdout(data: Dataset,result: Result) -> dict:
-    if data.classification!=result.classification:
-        raise ValueError("Model and replay classification mismatch")
+    require_same_corpus(data, result.classification, result.corpus_fingerprint)
     split=split_events(data)
     sessions={s.session_key:s for s in data.sessions if s.meeting_key in split.holdout}
     reports=sorted((r for r in data.laps if r.session_key in sessions),
