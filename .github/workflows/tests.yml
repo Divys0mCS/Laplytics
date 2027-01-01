@@ -119,6 +119,11 @@ jobs:
           cd backend
           python -m scripts.review_release --self-test
 
+      - name: Verify historical replay review (fictional archive only)
+        run: |
+          cd backend
+          python -m scripts.review_replay_archive --self-test
+
       - name: Run integration tests (destructive test database)
         env:
           ENVIRONMENT: test
