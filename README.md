@@ -186,3 +186,10 @@ For bounded historical startup, loopback monitoring, private-stage coverage,
 database TLS/recovery and the local/deployment acceptance checklist, see
 [production readiness and operating runbook](docs/production-readiness.md).
 The public historical app remains separate from private provider staging.
+
+### Phase 12 — External validation and release evidence
+
+See [private release validation](docs/release-validation.md) for revision-bound
+provider, model, 24-hour host observation and release review tooling. Actual
+external evidence and independent review are still required; synthetic tests
+cannot approve production live telemetry, ML or release activation.
