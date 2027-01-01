@@ -172,3 +172,10 @@ local troubleshooting. No active real F1 feed or model has been verified.
 See [provider validation](docs/provider-validation.md) for an offline synthetic
 self-test, private manifest preparation and the explicit authorized operator
 sample workflow. Passing synthetic/CI checks does not verify an active F1 feed.
+
+### Phase 10 — private historical ML review
+
+See [historical model review](docs/historical-model-review.md) for the
+synthetic-only self-test, authorized dataset audit, reproducible event-level
+baseline comparisons and receipt-order replay gates. No real-data model has
+been evaluated or approved for inference.

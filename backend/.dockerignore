@@ -15,3 +15,5 @@ model_cache/
 
 provider-validation-self-test.json
 stage-soak-evidence.json
+
+historical-review-self-test.json
