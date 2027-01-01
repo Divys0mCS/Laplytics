@@ -12,6 +12,8 @@ from app.live.staging.config import StageConfig
 TOPICS=("v1/car_data","v1/location","v1/laps","v1/position")
 HOST="mqtt.openf1.org"
 PORT=8883
+WEBSOCKET_PORT=8084
+WEBSOCKET_PATH="/mqtt"
 MAX_PACKET_BYTES=256*1024
 
 
@@ -33,6 +35,13 @@ class Packet:
 def make_client():
     import paho.mqtt.client as mqtt
     return mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,reconnect_on_failure=False)
+
+
+def make_websocket_client():
+    import paho.mqtt.client as mqtt
+    client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,transport="websockets",reconnect_on_failure=False)
+    client.ws_set_options(path=WEBSOCKET_PATH)
+    return client
 
 
 class TransportMetrics:
@@ -62,12 +71,14 @@ class TransportMetrics:
 
 
 class OpenF1Transport:
-    def __init__(self,config: StageConfig, *, client_factory=make_client, capacity=512,
+    def __init__(self,config: StageConfig, *, client_factory=None, capacity=512, websocket=False,
                  connect_timeout=12.0,idle_timeout=30.0,clock=monotonic):
         if (config.mode!=SourceMode.PROVIDER or not 1<=capacity<=2048
             or not 0<connect_timeout<=60 or not 0<idle_timeout<=120):
             raise ValueError("Invalid provider transport configuration")
-        self.config,self.client_factory=config,client_factory
+        self.config=config
+        self.client_factory=client_factory or (make_websocket_client if websocket else make_client)
+        self.websocket=websocket
         self.capacity,self.connect_timeout,self.idle_timeout,self.clock=capacity,connect_timeout,idle_timeout,clock
         self.metrics = TransportMetrics()
 
@@ -136,7 +147,7 @@ class OpenF1Transport:
         started=False
         try:
             self.metrics.increment("attempts")
-            client.connect_async(HOST,PORT,keepalive=30)
+            client.connect_async(HOST,WEBSOCKET_PORT if self.websocket else PORT,keepalive=30)
             client.loop_start()
             started=True
             deadline=self.clock()+self.connect_timeout

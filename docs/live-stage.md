@@ -113,3 +113,6 @@ service idle behavior and a sleeping Android tablet are not validated
 always-on ingestion hosts. Do not expose production live data
 until these checks pass. Local fixture and fake MQTT tests demonstrate the
 software path, not genuine feed availability.
+
+For the P22 source switch and offline adapters, see
+[pluggable private ingestion providers](ingestion-providers.md).

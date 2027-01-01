@@ -17,11 +17,11 @@ LOCAL_FILES={"stage.js":"stage.js","stage.css":"stage.css","index.html":"index.h
 SHARED_FILES={"style.css","live.css","live-charts.mjs","live-map.mjs","trace-tools.mjs"}
 
 
-def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds=21600,interval=1.0):
+def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds=21600,interval=1.0,ingestion_diagnostics=None):
     if not 1024<=port<=65535 or not .1<=interval<=5 or not 0<max_seconds<=21600:
         raise ValueError("Invalid local stage configuration")
     config.require()
-    state=StageState(config)
+    state=StageState(config,ingestion_diagnostics=ingestion_diagnostics)
     host=f"127.0.0.1:{port}"
     origin="http://"+host
     active=0
