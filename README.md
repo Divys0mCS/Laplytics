@@ -199,3 +199,10 @@ cannot approve production live telemetry, ML or release activation.
 See [historical replay guide](docs/historical-replay.md) for the local,
 completed-session archive workflow, explicit authorization and dashboard.
 Playback preserves source time and never claims to be real-time data.
+
+### Phase 14 — Private historical replay review
+
+See [historical replay review](docs/historical-replay-review.md) for the bounded
+historical collector, coverage and analytics cross-check, real local WebSocket
+benchmark and private acceptance workflow. A passed review is not production
+live-provider or ML approval.
