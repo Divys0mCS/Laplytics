@@ -62,7 +62,7 @@ async def run_stage(config: StageConfig, source_factory, consume, on_gap, report
                             consume(packet)
                         except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
                             report.invalid += 1
-                    report.status = "completed" if config.mode == SourceMode.FIXTURE else "stopped"
+                    report.status = "completed" if config.mode in {SourceMode.FIXTURE, SourceMode.REPLAY} else "stopped"
                     report.stop_reason = "source_exhausted"
                     return
                 except TransportInterrupted:

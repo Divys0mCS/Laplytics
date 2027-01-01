@@ -80,7 +80,9 @@ def probe(service, port, *, reader=read_health, clock=monotonic):
             if quality.get("ready_for_private_viewing") is not True or quality.get("reason") != "current_observations":
                 return result("degraded", "stage_observations_not_ready")
             # This is private-stage coverage, never a real provider approval.
-            return result("healthy", "stage_observations_current")
+            return result("healthy", "stage_replay_observations_current"
+                          if quality.get("classification") == "private_historical_replay"
+                          else "stage_observations_current")
     return result("healthy", "historical_ready")
 
 

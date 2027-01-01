@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime,timezone
 from statistics import mean
 
+from app.live.access import SourceMode
 from app.live.contracts import LiveObservation
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import StageReport
@@ -34,9 +35,14 @@ class StageState:
         self.laps={}
         self.traces={}
         self.last_receipt=None
+        self.replay_cursor=None
 
     def consume(self,packet) -> ConsumeResult:
+        if self.config.mode == SourceMode.REPLAY and packet.topic == "v1/laps":
+            raise ValueError("Historical lap-report availability cannot be reconstructed")
         value=normalize_packet(packet,self.config.manifest)
+        if self.config.mode == SourceMode.REPLAY:
+            self.replay_cursor = max(self.replay_cursor or value.observed_at, value.observed_at)
         original = value
         self.last_receipt=packet.received_at
         if isinstance(value,LiveObservation):
@@ -108,7 +114,7 @@ class StageState:
             raise ValueError("Unknown selected driver")
         now=now or datetime.now(timezone.utc)
         def fresh(obs):
-            return current(obs, self.config.mode, now)
+            return current(obs, self.config.mode, now, replay_cursor=self.replay_cursor)
         def dump(obs):
             return obs.model_dump(mode="json") if obs else None
         rows=[]
