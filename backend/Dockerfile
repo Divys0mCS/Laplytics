@@ -7,4 +7,4 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY . .
 USER racepulse
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "python -m scripts.serve_historical --check && alembic upgrade head && exec python -m scripts.serve_historical"]

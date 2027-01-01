@@ -1,6 +1,8 @@
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
+from sqlalchemy.engine import make_url
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,7 +17,7 @@ class Settings(BaseSettings):
     allow_test_db_reset: bool = False
     test_database_allowlist: str = ""
     environment: str = "development"
-    debug: bool = True
+    debug: bool = False
     read_only_api: bool = False
     enable_public_openf1: bool = False
     enable_live_fixture: bool = False
@@ -23,7 +25,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost,http://127.0.0.1"
     redis_url: str = "redis://localhost:6379/0"
     secret_key: str
-    api_port: int = 8000
+    api_port: int = Field(default=8000, ge=1024, le=65535)
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -32,6 +34,7 @@ class Settings(BaseSettings):
         env_ignore_empty=False,
         validate_assignment=True,
         validate_default=True,
+        hide_input_in_errors=True,
     )
 
     @field_validator("environment", mode="before")
@@ -53,18 +56,41 @@ class Settings(BaseSettings):
 
         return normalised
 
-    def model_validate(self, *args, **kwargs):
-        """Validate that SECRET_KEY is set in production."""
-        instance = super().model_validate(*args, **kwargs)
-        if instance.environment == "production" and not instance.secret_key:
-            raise ValueError(
-                "SECRET_KEY must be set when ENVIRONMENT=production. "
-                "Generate with: python -c \"import secrets; print(secrets.token_hex(32))\""
-            )
-        return instance
+def validate_runtime_settings(config: Settings) -> None:
+    """Fail closed at process startup, before database or provider access.
+
+    Do not echo configuration values. Production remains historical-only;
+    the independent private stage has its own authorization checks.
+    """
+    if config.environment != "production":
+        return
+    secret = config.secret_key
+    if len(secret) < 32 or secret != secret.strip() or len(set(secret)) < 8:
+        raise ValueError("Production SECRET_KEY requires a separate strong random value")
+    if config.debug or config.enable_live_fixture or config.run_integration_tests or config.allow_test_db_reset:
+        raise ValueError("Production cannot enable debug, synthetic live fixtures or integration reset flags")
+    try:
+        url = make_url(config.database_url)
+        valid_url = url.drivername == "postgresql+pg8000" and bool(url.host and url.database)
+    except Exception:
+        valid_url = False
+    if not valid_url:
+        raise ValueError("Production DATABASE_URL must use PostgreSQL with pg8000")
+    origins = [item.strip() for item in config.cors_origins.split(",")]
+    try:
+        valid_origins = bool(origins) and all(
+            (parts := urlsplit(origin)).scheme in {"https", "http"}
+            and parts.hostname and "*" not in origin and not parts.username and not parts.password
+            and not parts.path and not parts.query and not parts.fragment
+            and not any(c.isspace() for c in origin)
+            and (parts.port is None or 1 <= parts.port <= 65535)
+            for origin in origins
+        )
+    except ValueError:
+        valid_origins = False
+    if not valid_origins:
+        raise ValueError("Production CORS_ORIGINS must contain explicit origins")
 
 
 settings = Settings()
-print("Settings loaded successfully")
-print(f"CORS_ORIGINS: {settings.cors_origins}")
-print(f"API_PORT: {settings.api_port}")
+validate_runtime_settings(settings)

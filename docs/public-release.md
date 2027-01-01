@@ -50,3 +50,19 @@ Before rollout, record the image revision and take a database backup if
 storing data. Practice restoring that backup in staging. For an application
 rollback, redeploy the previous known-good image after checking migration
 compatibility. Reopen access only after the staging checks pass.
+
+## Production process startup (Phase 11)
+
+Use the historical image or `python -m scripts.serve_historical` from `backend/`.
+The launcher uses one worker, bounded HTTP concurrency, bounded WebSocket
+input, and a graceful shutdown timeout. It deliberately ignores forwarded
+client headers; an ingress must apply its own visitor limits. Do not expose
+the private stage through that ingress. Before using the new image set
+`DEBUG=false`, a separately generated random `SECRET_KEY` (32+ characters;
+64 hex recommended), a PostgreSQL+pg8000 `DATABASE_URL`, and explicit
+`CORS_ORIGINS`. Set `ENABLE_LIVE_FIXTURE=false` and remove integration/reset
+flags. Prefer same-origin HTTPS. `PORT` (1024–65535) overrides `API_PORT`.
+`python -m scripts.serve_historical --check` validates startup without a DB
+connection. The default Docker command retains pre-start migrations; for
+production rollouts take a backup, migrate once, then use the launcher as the
+start command. No live provider or actual model is enabled by this change.

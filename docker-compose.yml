@@ -24,7 +24,7 @@ services:
       ENABLE_LIVE_FIXTURE: ${ENABLE_LIVE_FIXTURE:-false}
       LIVE_FIXTURE_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
       CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
-    command: ["sh", "-c", "alembic upgrade head && exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --ws-max-size 4096 --ws-max-queue 1"]
+    command: ["sh", "-c", "python -m scripts.serve_historical --check && alembic upgrade head && exec python -m scripts.serve_historical"]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
