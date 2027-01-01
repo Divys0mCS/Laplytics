@@ -221,3 +221,11 @@ for the private, read-only processed JSON diagnostic. It intentionally
 rejects processed lap telemetry as evidence for the independent-observation
 full-session experiment; actual raw exports and real-data validation remain
 necessary. No live provider or ML inference is enabled.
+
+### Phase 16.7 — separate lap-level pace experiment
+
+See [single-event lap-level research](docs/lap-level-experiment.md) for the
+private lap/weather CSV workflow, backward-only historical features,
+fixed Ridge/persistence comparison and whole-session exploratory splits.
+This is separate from the raw telemetry experiment and cannot authorize
+live inference or claim cross-circuit model readiness.
