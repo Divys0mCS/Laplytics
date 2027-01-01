@@ -74,11 +74,13 @@ def probe(service, port, *, reader=read_health, clock=monotonic):
                 return result("degraded", "stage_not_streaming")
             if status != "streaming":
                 return result("degraded", "stage_not_streaming")
-            age = data.get("last_receipt_age_ms")
-            if type(age) is not int or not 0 <= age <= 5000:
-                return result("degraded", "stage_receipt_stale")
-            # Receipt activity only. Not source validity, authorization or live readiness.
-            return result("healthy", "stage_receipt_recent")
+            quality = data.get("operational")
+            if not isinstance(quality, dict):
+                return result("degraded", "stage_readiness_unknown")
+            if quality.get("ready_for_private_viewing") is not True or quality.get("reason") != "current_observations":
+                return result("degraded", "stage_observations_not_ready")
+            # This is private-stage coverage, never a real provider approval.
+            return result("healthy", "stage_observations_current")
     return result("healthy", "historical_ready")
 
 

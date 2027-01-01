@@ -7,6 +7,7 @@ from statistics import mean
 from app.live.contracts import LiveObservation
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import StageReport
+from app.live.staging.operational import current, operational_status
 from app.live.staging.normalize import LapReport,PositionReport,normalize_packet
 
 
@@ -94,6 +95,7 @@ class StageState:
     def diagnostics(self, *, now=None):
         now = now or datetime.now(timezone.utc)
         return self.report.diagnostics() | {
+            "operational": operational_status(self, now=now),
             "accepted": self.accepted, "duplicates": self.duplicates,
             "conflicts": self.conflicts, "stale": self.stale,
             "last_receipt_age_ms": max(0, round((now - self.last_receipt).total_seconds() * 1000))
@@ -105,11 +107,8 @@ class StageState:
         if driver not in manifest.driver_numbers or reference is not None and reference not in manifest.driver_numbers:
             raise ValueError("Unknown selected driver")
         now=now or datetime.now(timezone.utc)
-        def age(ts):
-            return max(0,round((now-ts).total_seconds()*1000))
         def fresh(obs):
-            return obs is not None and age(obs.received_at)<=5000 and (
-                self.config.mode.value=="fixture" or age(obs.observed_at)<=10000)
+            return current(obs, self.config.mode, now)
         def dump(obs):
             return obs.model_dump(mode="json") if obs else None
         rows=[]
