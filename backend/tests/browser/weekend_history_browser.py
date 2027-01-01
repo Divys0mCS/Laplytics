@@ -83,6 +83,20 @@ async def run():
                           const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
                           return data.some((v,i)=>i%4===3 && v>0);
                         }""")
+                    await expect(page.locator("#coverage-sessions")).to_have_text("1")
+                    await expect(page.locator("#coverage-timed")).to_have_text("4")
+                    await expect(page.locator("#coverage-missing")).to_have_text("2")
+                    await page.locator("#session-filter").select_option("Practice 1")
+                    await page.locator("#load-sessions").click()
+                    await expect(page.locator("#coverage-sessions")).to_have_text("0")
+                    await expect(page.locator("#session")).to_be_disabled()
+                    await page.locator("#session-filter").select_option("Race")
+                    await page.locator("#event-filter").fill("Fictional GP")
+                    await page.locator("#load-sessions").click()
+                    await expect(page.locator("#coverage-sessions")).to_have_text("1")
+                    await expect(page.locator("#session")).to_be_enabled()
+                    await page.locator("#session").select_option("1")
+                    await expect(page.locator("#session-title")).to_contain_text("Fictional GP")
                     await page.set_viewport_size({"width":390,"height":844})
                     await page.wait_for_function("document.documentElement.scrollWidth <= window.innerWidth")
                     assert not errors,errors

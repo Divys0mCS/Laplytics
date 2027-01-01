@@ -1,5 +1,8 @@
 # Private historical weekend history
 
+See the [imported coverage inventory](historical-import-coverage.md) for
+season/event/session filters and exact counts across stored imports.
+
 The TracingInsights-style lap and weather CSV exports are **processed lap-level
 data**. They are useful for lap/sector timing, checkpoint speeds, tyres and
 weather, but are not original car/location packets or full high-frequency

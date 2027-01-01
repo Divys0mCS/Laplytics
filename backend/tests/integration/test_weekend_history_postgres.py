@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database.connection import SessionLocal
 from app.database.models import HistoricalWeekendModel
 from app.historical.weekend_csv import WeekendSession
-from app.historical.weekend_store import save_sessions
+from app.historical.weekend_store import coverage, save_sessions
 
 
 def test_processed_session_persisted_on_postgres():
@@ -19,3 +19,7 @@ def test_processed_session_persisted_on_postgres():
         assert row.laps[0]["lap_time_seconds"] is None
         assert row.weather[0]["air_temp_c"] is None
         assert save_sessions(db,[item])[0]["status"]=="unchanged"
+        report=coverage(db, season=2025, event="Fictional GP", session="Race")
+        assert report["totals"]["imported_sessions"]==1
+        assert report["totals"]["missing_lap_times"]==1
+        assert report["raw_telemetry_available"] is False

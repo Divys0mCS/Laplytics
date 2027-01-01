@@ -1,9 +1,11 @@
 import {valid, filteredLaps, duration, observedRange, points, quality} from "./weekend-data.mjs";
 
+import {refreshCoverage} from "./weekend-coverage.mjs";
+
 const $ = id => document.getElementById(id);
 const api = "/api/v1/weekend-history/sessions";
 const colors = ["#ff963f","#5cdbff"];
-let sessions = [], offset = null, selected = null, data = null, request = 0, controller = null;
+let sessions = [], offset = null, selected = null, data = null, request = 0, controller = null, appliedFilters = new URLSearchParams();
 const text = (id,value) => { $(id).textContent = value; };
 const status = message => text("weekend-status",message);
 function startRequest() {
@@ -28,18 +30,27 @@ function renderCatalog() {
   $("more-sessions").hidden=offset===null;
 }
 async function loadCatalog(append=false) {
+  if (append&&offset===null) return;
   const {key,signal}=startRequest();
-  if (!append) {sessions=[];offset=null;reset();}
+  if (!append) {
+    sessions=[];offset=null;reset();
+    appliedFilters=new URLSearchParams();
+    for(const [id,field] of [["season","season"],["event-filter","event"],["session-filter","session"]]){
+      const value=$(id).value.trim();
+      if(value)appliedFilters.set(field,value);
+    }
+    refreshCoverage(new URLSearchParams(appliedFilters));
+  }
+  $("more-sessions").hidden=true;
   status("Loading imported sessions…");
-  const query=new URLSearchParams();
-  if ($("season").value) query.set("season",$("season").value);
-  if (append&&offset!==null) query.set("offset",String(offset));
+  const query=new URLSearchParams(appliedFilters);
+  if (append) query.set("offset",String(offset));
   try{
     const result=await fetchJson(api+"?"+query,signal);
     if (key!==request) return;
     sessions.push(...result.sessions);offset=result.next_offset;renderCatalog();
     status(sessions.length?"Choose an imported session.":"No imported sessions found. Import paired lap and weather CSVs locally.");
-  }catch(e){if(key===request&&e.name!=="AbortError")status(e.message);}
+  }catch(e){if(key===request&&e.name!=="AbortError"){status(e.message);$("more-sessions").hidden=offset===null;}}
 }
 function setOptions(drivers) {
   const options=drivers.map(d=>new Option(d.driver_code+" · #"+d.driver_number+" · "+d.teams.join(" / "),d.driver_code));
@@ -50,6 +61,7 @@ function setOptions(drivers) {
 async function loadSession(id, initial) {
   if(!id){reset();renderCatalog();return;}
   const {key,signal}=startRequest();
+  $("more-sessions").hidden=offset===null;
   selected=id;status("Loading session…");
   if(initial) {$("analysis").hidden=true; data=null;}
   try{

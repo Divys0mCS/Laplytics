@@ -16,11 +16,34 @@
 <section class="weekend-controls">
   <form id="weekend-form">
     <label>Season (optional)<input id="season" type="number" min="1950" max="2100" placeholder="All seasons"></label>
+    <label>Event (optional)<input id="event-filter" maxlength="100" list="known-events" placeholder="All imported events"><datalist id="known-events"></datalist></label>
+    <label>Session type<select id="session-filter"><option value="">All session types</option><option>Practice 1</option><option>Practice 2</option><option>Practice 3</option><option>Sprint Qualifying</option><option>Sprint</option><option>Qualifying</option><option>Race</option></select></label>
     <button type="submit" id="load-sessions">Load sessions</button>
     <label class="wide">Event &amp; session<select id="session" disabled><option>Choose session</option></select></label>
     <button type="button" id="more-sessions" hidden>More sessions</button>
   </form>
   <p id="weekend-status" role="status">Loading private history…</p>
+</section>
+<section id="import-coverage" aria-labelledby="coverage-title">
+  <h2 id="coverage-title">Imported data coverage</h2>
+  <p id="coverage-status" class="subtle" role="status">Checking imported records…</p>
+  <div id="coverage-results" hidden>
+    <div class="stats coverage-stats">
+      <div><span>Imported seasons</span><strong id="coverage-seasons">—</strong></div>
+      <div><span>Imported events</span><strong id="coverage-events">—</strong></div>
+      <div><span>Imported sessions</span><strong id="coverage-sessions">—</strong></div>
+      <div><span>Lap records</span><strong id="coverage-laps">—</strong></div>
+      <div><span>Timed laps</span><strong id="coverage-timed">—</strong></div>
+      <div><span>Missing lap times</span><strong id="coverage-missing">—</strong></div>
+      <div><span>Source-reported accurate laps</span><strong id="coverage-accurate">—</strong></div>
+      <div><span>Weather records</span><strong id="coverage-weather">—</strong></div>
+    </div>
+    <details id="coverage-events-detail"><summary>Imported session scopes by event</summary>
+      <p id="coverage-table-note" class="subtle"></p>
+      <div class="table-scroll"><table><thead><tr><th>Season</th><th>Event</th><th>Imported session types</th><th>Timed / total laps</th><th>Weather records</th></tr></thead><tbody id="coverage-rows"></tbody></table></div>
+    </details>
+    <p class="source-note">Inventory of stored processed lap and weather data only. Neither full calendar coverage nor independently observed raw telemetry has been verified.</p>
+  </div>
 </section>
 <div id="analysis" hidden>
 <section class="session-heading">
