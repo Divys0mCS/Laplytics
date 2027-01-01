@@ -1,0 +1,296 @@
+/* P24.1 — shared Laplytics visual theme. Loaded after page-specific styles.
+   Page grids, data rendering, canvas draw functions and controls stay intact. */
+:root {
+  --pit-bg: #090b0e;
+  --pit-header: #101318;
+  --pit-panel: #15191f;
+  --pit-raised: #1b2028;
+  --pit-input: #10151b;
+  --pit-chart: #0d131a;
+  --pit-line: #373e48;
+  --pit-control-line: #707c8a;
+  --pit-text: #f1f4f7;
+  --pit-muted: #b3bfcc;
+  --pit-primary: #ff963f;
+  --pit-reference: #5cdbff;
+  --pit-throttle: #70e0a6;
+  --pit-brake: #f38da1;
+  --pit-warning: #ffcf87;
+  --pit-ink: #101318;
+  --pit-heading-font: "Bahnschrift", "Aptos Narrow", "Arial Narrow", system-ui, sans-serif;
+  --pit-numeric-font: "Bahnschrift", "Aptos Narrow", "Arial Narrow", system-ui, sans-serif;
+  --pit-radius: 6px;
+  color-scheme: dark;
+  background: var(--pit-bg);
+  color: var(--pit-text);
+  accent-color: var(--pit-primary);
+}
+body {
+  /* A low-contrast carbon weave restricted to the canvas behind solid panels. */
+  background:
+    repeating-linear-gradient(135deg, #ffffff03 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(45deg, #ffffff02 0 1px, transparent 1px 5px),
+    var(--pit-bg);
+  min-height: 100vh;
+}
+::selection { background: var(--pit-primary); color: var(--pit-ink); }
+a { color: var(--pit-reference); }
+h1, h2, h3, .brand strong {
+  font-family: var(--pit-heading-font);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+h1 { font-size: clamp(1.8rem, 3.2vw, 2.75rem); line-height: 1.18; }
+h2 { font-size: 1.1rem; line-height: 1.3; }
+h3 { line-height: 1.35; }
+label, button, select, input { line-height: 1.35; }
+main { min-width: 0; }
+section {
+  background: var(--pit-panel);
+  border-color: var(--pit-line);
+  border-radius: var(--pit-radius);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+section > h2, .panel-heading h2, .panel-head h2, .plot-head h2 {
+  border-left: 2px solid var(--pit-primary);
+  padding-left: .65rem;
+}
+
+/* Same workspace chrome on all five public pages. */
+.workspace-header {
+  background: var(--pit-header);
+  border-color: var(--pit-line);
+  box-shadow: inset 0 -1px 0 #ffffff06;
+  align-items: center;
+}
+.home-brand { color: var(--pit-text); flex-shrink: 0; }
+.home-brand strong {
+  border-left: 3px solid var(--pit-primary);
+  color: var(--pit-text);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+.home-brand strong span { color: var(--pit-primary); }
+.home-brand .workspace-name {
+  color: var(--pit-muted);
+  border-color: var(--pit-line);
+}
+.workspace-header .mode-nav a {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--pit-muted);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.workspace-header .mode-nav a:hover {
+  background: var(--pit-raised);
+  color: var(--pit-text);
+}
+.workspace-header .mode-nav a[aria-current="page"] {
+  color: var(--pit-text);
+  border-color: var(--pit-control-line);
+  background: var(--pit-raised);
+  box-shadow: inset 0 -3px var(--pit-primary);
+}
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  top: .75rem;
+  left: .75rem;
+  padding: .75rem 1rem;
+  transform: translateY(calc(-100% - 1rem));
+  background: var(--pit-primary);
+  color: var(--pit-ink);
+  border-radius: var(--pit-radius);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { transform: none; }
+:focus-visible, .workspace-card:focus-visible {
+  outline: 2px solid var(--pit-reference);
+  outline-offset: 3px;
+}
+main:focus { outline: 2px solid var(--pit-reference); outline-offset: -4px; }
+
+/* Controls retain native input behaviour, including the range and checkbox. */
+select, button,
+#lap-filter, #history-year, .weekend-controls input,
+.processed-workspace input:not([type="range"]) {
+  border-color: var(--pit-control-line);
+  border-radius: 4px;
+  color: var(--pit-text);
+  background: var(--pit-input);
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+button { font-weight: 600; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+button:not(:disabled):hover {
+  background: var(--pit-raised);
+  border-color: var(--pit-reference);
+  color: var(--pit-text);
+}
+button:not(:disabled):active { border-color: var(--pit-primary); }
+button:disabled, select:disabled { color: var(--pit-muted); border-color: var(--pit-line); cursor: not-allowed; }
+input::placeholder, #lap-filter::placeholder { color: var(--pit-muted); opacity: 1; }
+input[type="range"] { accent-color: var(--pit-primary); min-height: 1.5rem; max-width: 100%; }
+#processed-cursor { accent-color: var(--pit-primary); }
+input[type="checkbox"] { accent-color: var(--pit-primary); }
+.selectors label, .weekend-controls label, .driver-picks label, .processed-workspace label,
+.panel-heading label, .filter { color: var(--pit-muted); }
+.primary-lap select, .primary-select select { border-left: 3px solid var(--pit-primary); }
+.comparison-lap select, .reference-select select { border-left: 3px solid var(--pit-reference); }
+#historical-form button[type="submit"]:not(:disabled),
+#history-compare:not(:disabled), #load-sessions:not(:disabled),
+#processed-form button[type="submit"]:not(:disabled), #connect-stream:not(:disabled) {
+  background: var(--pit-primary);
+  border-color: var(--pit-primary);
+  color: var(--pit-ink);
+}
+#historical-form button[type="submit"]:not(:disabled):hover,
+#history-compare:not(:disabled):hover, #load-sessions:not(:disabled):hover,
+#processed-form button[type="submit"]:not(:disabled):hover, #connect-stream:not(:disabled):hover {
+  background: #ffb574;
+  border-color: #ffb574;
+}
+
+/* Stable, readable numbers without a network font or a new chart renderer. */
+.metric strong, .sector-strip strong, .analytics-grid strong, .stats strong,
+.weather-metrics strong, #processed-time, #delta-reading, #session-clock,
+#stream-sequence, #timing-chart td, table td {
+  font-family: var(--pit-numeric-font);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.metric strong, .stats strong, .analytics-grid strong { font-weight: 700; }
+.metric strong { letter-spacing: -.035em; overflow-wrap: anywhere; white-space: normal; }
+#metric-speed, #metric-rpm { color: var(--pit-reference); }
+#metric-gear { color: var(--pit-primary); }
+#metric-throttle { color: var(--pit-throttle); }
+#metric-brake { color: var(--pit-brake); }
+
+/* Canvas drawing functions remain untouched, so contrast is kept on a dark,
+   solid plotting surface. No decorative or simulated trace is introduced. */
+#plot, #throttle-plot, #delta-plot, #processed-chart, #lap-chart,
+#weather-chart, #live-traces, #circuit-map {
+  background: var(--pit-chart);
+  border-color: var(--pit-line);
+  border-radius: 4px;
+}
+#circuit-map {
+  background: radial-gradient(ellipse at 50% 42%, #18232d, var(--pit-chart) 75%);
+}
+#timing-chart th, #timing-chart td, .weekend td, .weekend th,
+.processed-table td, .processed-table th, .live-panel td, .live-panel th {
+  border-color: var(--pit-line);
+}
+#timing-chart th, .weekend th, .processed-table th, .live-panel th { color: var(--pit-muted); }
+.weekend th { background: var(--pit-raised); }
+#timing-result, .source-tag {
+  color: var(--pit-reference);
+  background: #15262e;
+  border-color: #4d8296;
+}
+#status, #delta-summary, #trace-summary, #delta-coverage,
+.subtle, .source-note, #weekend-status, .processed-heading p,
+#processed-catalog-status, #processed-analysis-status, .processed-caption,
+.processed-note p, .overview-note, .overview-title p, .map-kind,
+#map-status, .panel-note, #trace-coverage, #analytics-coverage { color: var(--pit-muted); }
+.eyebrow { color: var(--pit-reference); }
+.source-note { border-left-color: var(--pit-primary); }
+.stats div, .weather-metrics div, .inspection {
+  background: var(--pit-raised);
+  border-color: var(--pit-line);
+}
+.stats span, .weather-metrics span, .chart-legend { color: var(--pit-muted); }
+#processed-time { color: var(--pit-reference); }
+.processed-legend span:first-child, #processed-inspection tr:first-child td:first-child { color: var(--pit-primary); }
+.processed-legend span:nth-child(2), #processed-inspection tr:nth-child(2) td:first-child { color: var(--pit-reference); }
+
+/* Live status semantics are separate from livery and channel accents. */
+.live-page { --accent: var(--pit-reference); --muted: var(--pit-muted); --line: var(--pit-line); --panel: var(--pit-panel); }
+.metric, .analytics-grid > div, .sector-strip > div {
+  background: var(--pit-raised);
+  border-color: var(--pit-line);
+}
+.metric { border-top-color: var(--pit-reference); }
+.metric:has(#metric-gear) { border-top-color: var(--pit-primary); }
+.metric:has(#metric-throttle) { border-top-color: var(--pit-throttle); }
+.metric:has(#metric-brake) { border-top-color: var(--pit-brake); }
+.live-panel tbody tr[data-selected="true"] { background: #20313b; }
+.live-panel tbody tr[data-selected="true"] td:first-child { box-shadow: inset 3px 0 var(--pit-reference); }
+.driver-button { border-color: transparent; background: transparent; min-height: 2.25rem; }
+#connection-state { color: var(--pit-muted); }
+#connection-state[data-state="connected"] { color: var(--pit-throttle); }
+#connection-state[data-state="retry"] { color: var(--pit-warning); }
+#connection-state[data-state="error"] { color: #ffb2aa; }
+#connection-state[data-state="complete"] { color: var(--pit-reference); }
+
+/* Overview: a consistent finish for the existing workspace cards. */
+.overview-health { background: var(--pit-panel); }
+.overview-title button { background: var(--pit-input); border-color: var(--pit-control-line); }
+.health-grid > div { background: var(--pit-raised); border-color: var(--pit-line); }
+.health-grid span { color: var(--pit-muted); }
+.health-grid strong[data-status="ready"] { color: var(--pit-throttle); }
+.health-grid strong[data-status="ready"]::before { background: var(--pit-throttle); }
+.health-grid strong[data-status="limited"] { color: var(--pit-warning); }
+.health-grid strong[data-status="limited"]::before { background: var(--pit-warning); }
+.workspace-card {
+  background: var(--pit-panel);
+  border-color: var(--pit-line);
+  border-radius: var(--pit-radius);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.workspace-card.primary {
+  background: linear-gradient(135deg, #292019, var(--pit-panel) 65%);
+  border-color: #ad6b3a;
+}
+.workspace-card:hover, .workspace-card.primary:hover {
+  background: var(--pit-raised);
+  border-color: var(--pit-reference);
+}
+.card-kind, .workspace-card p, .source-grid p { color: var(--pit-muted); }
+.workspace-action { border-color: var(--pit-line); color: var(--pit-reference); }
+.primary .workspace-action { color: var(--pit-primary); }
+.source-grid > div { border-color: var(--pit-line); }
+.source-grid h3 { color: var(--pit-text); }
+.feature-motif { opacity: .45; }
+
+/* Preserve the existing page grids while avoiding squeezed controls, navigation
+   overflow and oversized numeric text on narrow screens. */
+@media (max-width: 1100px) {
+  .home-brand .workspace-name { display: none; }
+}
+@media (max-width: 780px) {
+  .workspace-header { flex-wrap: wrap; gap: .65rem; }
+  .workspace-header .mode-nav { flex: 1 1 100%; min-width: 0; }
+}
+@media (max-width: 610px) {
+  .workspace-header .mode-nav a { min-width: 0; overflow-wrap: anywhere; }
+  .live-page .live-workspace { grid-template-columns: minmax(0, 1fr); }
+  .live-page .metric, .analytics-grid > div, .sector-strip > div { padding: .65rem; }
+  .analytics-grid strong, .sector-strip strong { overflow-wrap: anywhere; }
+  .weekend-controls form, .driver-picks { grid-template-columns: minmax(0, 1fr); }
+  .weekend-controls .wide { grid-column: 1 / -1; }
+}
+@media (max-width: 390px) {
+  .sector-strip { grid-template-columns: minmax(0, 1fr); }
+  .live-session, .metrics-grid, .stats { gap: .45rem; }
+}
+@media (pointer: coarse) {
+  .workspace-header .mode-nav a, button, select { min-height: 44px; }
+  input[type="range"] { min-height: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible, .workspace-card:focus-visible, main:focus { outline-color: Highlight; }
+  .workspace-header .mode-nav a[aria-current="page"] { border: 2px solid Highlight; text-decoration: underline; }
+}

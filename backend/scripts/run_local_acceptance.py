@@ -63,6 +63,7 @@ def main(argv=None):
             browser("Chunked replay (P21.4+)","staging_replay_browser.py",REPLAY_TEST_CHUNKED="true")
             browser("Weekend history","weekend_history_browser.py")
             browser("Processed telemetry workspace (P23)","processed_laps_browser.py")
+            browser("Pit-wall theme (P24.1)","pitwall_theme_browser.py")
     except (subprocess.CalledProcessError,OSError):
         return 1
     print("\nLocal acceptance passed"+(" (browser intentionally skipped)" if args.no_browser else ""),flush=True)
