@@ -219,3 +219,6 @@ backend/browser-evidence/
 # Private historical pace research exports and reports (never commit real data)
 **/data/private/
 **/private-research/
+
+# Local synthetic acceptance reports
+backend/stage-soak-evidence.json
