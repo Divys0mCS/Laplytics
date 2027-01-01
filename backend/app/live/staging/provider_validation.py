@@ -15,6 +15,8 @@ from app.live.staging.evidence import EvidenceMonitor
 from app.live.staging.lifecycle import run_stage
 from app.live.staging.soak_source import SoakSpec, SyntheticSoak
 from app.live.staging.state import StageState
+from app.live.staging.operational import operational_status
+from app.live.staging.session_review import MIN_SESSION_SECONDS, MAX_SESSION_SECONDS, observe_run
 from app.live.staging.transport import OpenF1Transport
 
 MIN_SECONDS = 120
@@ -25,10 +27,11 @@ MIN_FIELDS_FRACTION = .9
 MAX_BAD_FRACTION = .01
 
 
-def preflight(config: StageConfig, seconds: int, *, now=None):
+def preflight(config: StageConfig, seconds: int, *, now=None, session_review=False):
     """Local configuration checks only. No connection or subscription is made."""
-    if config.mode != SourceMode.PROVIDER or type(seconds) is not int or not MIN_SECONDS <= seconds <= MAX_SECONDS:
-        raise ValueError("Provider sample requires 120 to 900 seconds")
+    low, high = (MIN_SESSION_SECONDS, MAX_SESSION_SECONDS) if session_review else (MIN_SECONDS, MAX_SECONDS)
+    if config.mode != SourceMode.PROVIDER or type(seconds) is not int or not low <= seconds <= high:
+        raise ValueError("Provider review duration outside allowed range")
     now = now or datetime.now(timezone.utc)
     config.require(now=now)
     remaining = (config.manifest.session.ends_at - now).total_seconds()
@@ -122,16 +125,27 @@ def result_for(monitor, transport, requested_seconds, *, clock_confirmed):
     }
 
 
-async def validate_provider(config: StageConfig, seconds: int, *, clock_confirmed: bool):
+async def validate_provider(config: StageConfig, seconds: int, *, clock_confirmed: bool, session_review=False):
     if clock_confirmed is not True:
         raise ValueError("Confirm synchronized operator clock")
-    preflight(config, seconds)
+    preflight(config, seconds, session_review=session_review)
     transport = OpenF1Transport(config)
     monitor = EvidenceMonitor(StageState(config))
     # A bounded operator sample. No dashboard, DB, recording, or HTTP endpoint.
-    await run_stage(config, transport.packets, monitor.consume, monitor.clear_current,
+    run = run_stage(config, transport.packets, monitor.consume, monitor.clear_current,
                     monitor.state.report, max_seconds=seconds, max_retries=2)
-    return result_for(monitor, transport.metrics.summary(), seconds, clock_confirmed=clock_confirmed)
+    if session_review:
+        coverage = await observe_run(run, lambda: operational_status(monitor.state)["ready_for_private_viewing"],
+                                     seconds=seconds)
+    else:
+        await run
+    result = result_for(monitor, transport.metrics.summary(), seconds, clock_confirmed=clock_confirmed)
+    if session_review:
+        passed = result["assessment"] == "reviewable_private_sample" and coverage["passed"]
+        result.update(classification="private_provider_session",
+                      assessment="reviewable_private_session" if passed else "needs_review",
+                      operational_windows=coverage)
+    return result
 
 
 async def synthetic_self_test():
