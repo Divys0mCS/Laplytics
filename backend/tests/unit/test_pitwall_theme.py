@@ -1,11 +1,16 @@
 """Static contract and colour-contrast checks for the public theme."""
 from html.parser import HTMLParser
+import asyncio
 import re
 
 from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.orm import Session
 
 from app.config.settings import settings
+from app.database.dependencies import get_db
 from app.main import app
+from tests.fixtures.pitwall_demo_db import pitwall_demo_engine
 
 
 PAGES = {
@@ -95,3 +100,38 @@ def test_theme_palette_contrast():
     assert contrast(palette["reference"], palette["panel"]) >= 3
     assert "prefers-reduced-motion: reduce" in css
     assert "forced-colors: active" in css
+
+
+def test_demo_database_supports_parallel_lap_reads(monkeypatch):
+    """Reproduce the browser's two-lap reload with independent connections."""
+    monkeypatch.setattr(settings, "environment", "test")
+    with pitwall_demo_engine() as engine:
+        # Guarantee that active requests cannot share the same SQLite handle.
+        with engine.connect() as first, engine.connect() as second:
+            assert first.connection.driver_connection is not second.connection.driver_connection
+
+        def override_database():
+            with Session(engine) as db:
+                yield db
+
+        monkeypatch.setitem(app.dependency_overrides, get_db, override_database)
+
+        async def check():
+            async with AsyncClient(transport=ASGITransport(app=app),
+                                   base_url="http://test") as client:
+                listing = await client.get("/api/v1/telemetry/laps?limit=100")
+                assert listing.status_code == 200
+                ids = [item["lap_id"] for item in listing.json()]
+                assert len(ids) == 2
+                for _ in range(16):
+                    responses = await asyncio.gather(*[
+                        client.get(f"/api/v1/telemetry/laps/{lap_id}") for lap_id in ids
+                    ])
+                    for lap_id, response in zip(ids, responses):
+                        assert response.status_code == 200
+                        data = response.json()
+                        assert data["lap_id"] == lap_id
+                        assert data["source"] == "Synthetic demo"
+                        assert len(data["samples"]) >= 2
+
+        asyncio.run(check())

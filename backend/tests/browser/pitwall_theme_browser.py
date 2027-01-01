@@ -10,20 +10,15 @@ import socket
 
 from playwright.async_api import async_playwright, expect
 from browser_launcher import launch_chromium
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 from uvicorn import Config, Server
 
 from app.config.settings import settings
-from app.database.base import Base
 from app.database.dependencies import get_db
 from app.main import app
-from scripts.import_telemetry import load_traces, store_traces
-from scripts.seed_historic_data import load_plan, seed
+from tests.fixtures.pitwall_demo_db import pitwall_demo_engine
 
 
-DATA = Path(__file__).resolve().parents[2] / "data" / "sample"
 PAGES = {
     "/": ("historical", "#chart", None),
     "/overview.html": ("overview", "#api-status", "Responding"),
@@ -38,14 +33,11 @@ async def run():
     settings.enable_public_openf1 = False
     settings.enable_live_fixture = False
     settings.enable_private_weekend_history = False
-    engine = create_engine("sqlite://", poolclass=StaticPool,
-                           connect_args={"check_same_thread": False})
-    Base.metadata.create_all(engine)
-    with Session(engine) as db, db.begin():
-        seed(db, load_plan(DATA / "sample_laps.csv", 2024, 10, ["RACE"]))
-        store_traces(db, load_traces(DATA / "historical_demo_traces.csv"), season=2024,
-                     round_number=10, session_type="RACE", source="Synthetic demo")
+    with pitwall_demo_engine() as engine:
+        await run_browser(engine)
 
+
+async def run_browser(engine):
     def override_database():
         with Session(engine) as db:
             yield db
@@ -67,11 +59,14 @@ async def run():
                 await asyncio.sleep(.01)
             async with async_playwright() as playwright:
                 browser = await launch_chromium(playwright)
+                page = None
+                errors, external, sockets, server_errors = [], [], [], []
                 try:
-                    errors, external, sockets = [], [], []
                     page = await browser.new_page(viewport={"width": 1440, "height": 900})
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.on("websocket", lambda ws: sockets.append(ws.url))
+                    page.on("response", lambda response: server_errors.append(
+                        (response.status, response.url)) if response.status >= 500 else None)
 
                     async def local_only(route):
                         if route.request.url.startswith(base + "/"):
@@ -82,6 +77,7 @@ async def run():
 
                     await page.route("**/*", local_only)
                     for path, (name, selector, status) in PAGES.items():
+                        print(f"Checking pit-wall theme: {path}", flush=True)
                         await page.set_viewport_size({"width": 1440, "height": 900})
                         await page.emulate_media(reduced_motion="no-preference")
                         await page.goto(base + path)
@@ -129,9 +125,17 @@ async def run():
                             if width == 390:
                                 await page.screenshot(path=str(evidence / f"{name}-mobile.png"), full_page=True)
                         assert not errors, errors
+                        assert not server_errors, server_errors
                     assert not external, external
                     assert not sockets, sockets
                     assert app.state.dashboard_runtime is None
+                except Exception:
+                    # Capture the failing state and server errors even if a
+                    # locator assertion fails before the normal screenshot.
+                    print(f"Browser errors: {errors}; HTTP 5xx: {server_errors}", flush=True)
+                    if page is not None and not page.is_closed():
+                        await page.screenshot(path=str(evidence / "theme-failure.png"), full_page=True)
+                    raise
                 finally:
                     await browser.close()
     finally:
@@ -141,7 +145,6 @@ async def run():
         finally:
             listener.close()
             app.dependency_overrides.pop(get_db, None)
-            engine.dispose()
 
 
 if __name__ == "__main__":
