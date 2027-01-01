@@ -124,6 +124,12 @@ jobs:
           cd backend
           python -m scripts.review_replay_archive --self-test
 
+      - name: Verify fictional full-session replay and offline research (no external data)
+        run: |
+          cd backend
+          python -m scripts.review_replay_session --self-test
+          python -m scripts.evaluate_replay_research --self-test
+
       - name: Run integration tests (destructive test database)
         env:
           ENVIRONMENT: test
