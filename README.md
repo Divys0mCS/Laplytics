@@ -231,3 +231,10 @@ documents paired lap/weather CSV validation, atomic private local import and
 the dashboard at /weekend.html. It retains missing timing and source flags
 without claiming high-frequency telemetry. No dataset is bundled with this
 feature.
+
+### Workspace overview
+
+Open http://localhost:8000/overview.html for the shared workspace navigation
+and local API, database, imported-history and synthetic-stream status. The
+overview never starts a provider connection or a replay, and existing page
+URLs are unchanged.

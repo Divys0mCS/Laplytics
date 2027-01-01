@@ -30,3 +30,23 @@ def test_prediction_endpoint_and_panel_removed_even_with_fixture_enabled(monkeyp
         assert "forecast-title" not in page.text
         assert "live-prediction" not in client.get("/live.js").text
         assert client.get("/api/v1/live/sessions/42/health").status_code == 200
+
+
+def test_workspace_overview_and_shared_navigation(monkeypatch):
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "enable_private_weekend_history", False)
+    monkeypatch.setattr(settings, "enable_live_fixture", False)
+    with TestClient(app) as client:
+        for path in ("/overview.html", "/", "/weekend.html", "/live.html"):
+            page=client.get(path)
+            assert page.status_code==200
+            assert 'href="/overview.html"' in page.text
+            assert 'href="/weekend.html"' in page.text
+            assert 'href="/live.html"' in page.text
+            assert 'href="/workspace-shell.css"' in page.text
+        overview=client.get("/overview.html")
+        assert "Telemetry workspace" in overview.text
+        assert "No production live provider" in overview.text
+        assert client.get("/overview.mjs").status_code==200
+        assert client.get("/api/v1/weekend-history/sessions").status_code==404
+        assert client.get("/api/v1/live/sessions/42/health").status_code==404
