@@ -206,3 +206,10 @@ See [historical replay review](docs/historical-replay-review.md) for the bounded
 historical collector, coverage and analytics cross-check, real local WebSocket
 benchmark and private acceptance workflow. A passed review is not production
 live-provider or ML approval.
+
+### Phase 15 — Multi-session historical telemetry and offline research readiness
+
+See [multi-session research readiness](docs/historical-research-readiness.md)
+for bounded distinct-circuit review, chunked virtual-session processing,
+causal features, leakage-safe evaluation and specific model-use authorization.
+Offline evaluation is not live operational validation or model deployment.
