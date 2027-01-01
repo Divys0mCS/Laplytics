@@ -115,3 +115,19 @@ def review_candidate(data, result: Result):
                 "Event bootstrap is exploratory, correlated events and sparse samples limit inference.",
                 "The preselected candidate is not tuned or selected based on held-out results.",
             ]}
+
+
+def review_shadow(summary: dict):
+    """Conservative receipt-order comparison, distinct from batch support."""
+    model = summary["model_mae_ms"]
+    return {
+        "all_forecasts_accounted_for": summary["forecast_accounting_passed"],
+        "enough_scored_receipts": summary["scored"] >= 100,
+        "retains_batch_supported_coverage": (summary["scored_fraction_of_batch_supported"] is not None
+            and .8 <= summary["scored_fraction_of_batch_supported"] <= 1),
+        "beats_both_receipt_order_baselines": (model is not None
+            and summary["baseline_mae_ms"] is not None and summary["recent_mean_mae_ms"] is not None
+            and model < summary["baseline_mae_ms"] and model < summary["recent_mean_mae_ms"]),
+        "receipt_order_interval_coverage": (summary["interval_coverage"] is not None
+            and summary["interval_coverage"] >= .8),
+    }

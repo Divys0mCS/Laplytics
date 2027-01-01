@@ -41,3 +41,34 @@ def test_failed_gate_never_estimates():
     shadow=replay_holdout(data,result)
     assert shadow["scored"]==0 and shadow["monitor"]["outcomes"]["estimated"]==0
     assert shadow["monitor"]["outcomes"]["gate_blocked"]>0
+
+
+def test_forecast_accounting_and_recent_mean_baseline():
+    from app.prediction.historical.review import review_shadow
+    data = research_fixture()
+    result = qualify(data)
+    shadow = replay_holdout(data, result)
+    assert shadow["forecast_accounting_passed"]
+    assert shadow["superseded_unscored"] == 0
+    assert shadow["batch_supported_examples"] == shadow["scored"]
+    assert shadow["scored_fraction_of_batch_supported"] == 1
+    assert shadow["recent_mean_mae_ms"] > 0
+    checks = review_shadow(shadow)
+    assert checks["all_forecasts_accounted_for"] and checks["retains_batch_supported_coverage"]
+
+
+def test_skipped_target_is_accounted_for_not_scored_from_late_arrival():
+    from datetime import timedelta
+    data = research_fixture()
+    result = qualify(data)
+    monitor = Monitor()
+    stream = ShadowDriver(result, "practice", monitor)
+    first, second, third, fourth = data.laps[:4]
+    # First report has supported feature domain in this deterministic fixture.
+    stream.apply((first,))
+    assert stream.pending is not None and stream.pending.target == 2
+    assert stream.apply((fourth,)) is None
+    assert stream.superseded == 1
+    old = second.model_copy(update={"available_at": fourth.available_at + timedelta(seconds=1)})
+    assert stream.apply((old,)) is None
+    assert stream.latest == 4 and stream.superseded == 1
