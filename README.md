@@ -213,3 +213,11 @@ See [multi-session research readiness](docs/historical-research-readiness.md)
 for bounded distinct-circuit review, chunked virtual-session processing,
 causal features, leakage-safe evaluation and specific model-use authorization.
 Offline evaluation is not live operational validation or model deployment.
+
+### Phase 16.6 — external processed-archive qualification
+
+See [TracingInsights source qualification](docs/tracinginsights-qualification.md)
+for the private, read-only processed JSON diagnostic. It intentionally
+rejects processed lap telemetry as evidence for the independent-observation
+full-session experiment; actual raw exports and real-data validation remain
+necessary. No live provider or ML inference is enabled.
