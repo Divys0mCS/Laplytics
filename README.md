@@ -223,3 +223,11 @@ as such. The diagnostic does not yet import this format into the explorer.
 
 The experimental machine-learning implementation has been removed from this
 branch. No prediction routes, model artifacts or training tasks are shipped.
+
+### Private processed weekend history
+
+The separate [weekend history guide](docs/processed-weekend-history.md)
+documents paired lap/weather CSV validation, atomic private local import and
+the dashboard at /weekend.html. It retains missing timing and source flags
+without claiming high-frequency telemetry. No dataset is bundled with this
+feature.
