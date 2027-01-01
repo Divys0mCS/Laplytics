@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import logging
 from time import monotonic
 
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
@@ -73,16 +73,18 @@ app.add_exception_handler(
 
 
 @app.get("/health")
-def health_check() -> dict[str, str]:
+def health_check(response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
     return {"status": "ok"}
 
 
 @app.get("/health/ready")
-def readiness_check(db: Session = Depends(get_db)) -> dict[str, str]:
+def readiness_check(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
     try:
         db.execute(text("SELECT 1"))
     except Exception as exc:
-        raise HTTPException(503, "Database unavailable") from exc
+        raise HTTPException(503, "Database unavailable", headers={"Cache-Control": "no-store"}) from exc
     return {"status": "ready", "database": "healthy"}
 
 
