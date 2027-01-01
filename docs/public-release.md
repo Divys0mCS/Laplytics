@@ -66,3 +66,15 @@ flags. Prefer same-origin HTTPS. `PORT` (1024–65535) overrides `API_PORT`.
 connection. The default Docker command retains pre-start migrations; for
 production rollouts take a backup, migrate once, then use the launcher as the
 start command. No live provider or actual model is enabled by this change.
+
+The runtime pool has four persistent slots plus two overflow slots per API
+process, a three-second checkout wait, five-minute recycle, and connection
+pre-ping. Runtime PostgreSQL statements have an eight-second statement limit
+and a three-second lock limit; the socket timeout is ten seconds. These are
+per-operation limits, not a hard end-to-end request deadline. Production
+uses a verifying TLS context with the system trust store; a server with a
+self-signed/untrusted certificate is rejected, not silently downgraded.
+Migrations use a separate 60-second socket timeout without the API statement
+limit. Tune only after testing against the actual authorized database.
+Compose bounds rotated logs and backend crash retries; healthcheck failure
+alone does not restart a container, and nothing guarantees 24/7 uptime.
