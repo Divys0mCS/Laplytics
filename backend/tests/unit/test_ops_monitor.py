@@ -46,9 +46,9 @@ def test_historical_probe_requires_liveness_and_database(service, monkeypatch):
 
 
 @pytest.mark.parametrize(("body", "status", "reason"), [
-    (b'{"status":"streaming","last_receipt_age_ms":400}', 200, "stage_receipt_recent"),
-    (b'{"status":"streaming","last_receipt_age_ms":5001}', 200, "stage_receipt_stale"),
-    (b'{"status":"streaming","last_receipt_age_ms":true}', 200, "stage_receipt_stale"),
+    (b'{"status":"streaming","operational":{"ready_for_private_viewing":true,"reason":"current_observations"}}', 200, "stage_observations_current"),
+    (b'{"status":"streaming","last_receipt_age_ms":1}', 200, "stage_readiness_unknown"),
+    (b'{"status":"streaming","operational":{"ready_for_private_viewing":false}}', 200, "stage_observations_not_ready"),
     (b'{"status":"completed"}', 200, "stage_finished"),
     (b'{"status":"retrying"}', 200, "stage_not_streaming"),
     (b'private-credential', 503, "http_error"),

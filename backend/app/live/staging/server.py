@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse,JSONResponse
 
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import run_stage
+from app.live.staging.operational import operational_status
 from app.live.staging.research_gate import research_status
 from app.live.staging.state import StageState
 
@@ -78,6 +79,11 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
     @app.get("/api/stage/health")
     async def health():
         return JSONResponse(state.diagnostics(), status_code=503 if state.report.status == "failed" else 200)
+
+    @app.get("/api/stage/ready")
+    async def ready():
+        result = operational_status(state)
+        return JSONResponse(result, status_code=200 if result["ready_for_private_viewing"] else 503)
 
     @app.websocket("/api/stage/ws")
     async def websocket(socket: WebSocket,driver: int,reference: int | None=None):

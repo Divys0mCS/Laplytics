@@ -8,7 +8,7 @@ let socket=null,manifest=null,last=null,terminal=false;
 const fields=["speed","throttle","brake","gear","rpm","mean","peak","mean-throttle","brake-share","delta","samples"];
 function connection(label,kind){text("connection-state",label);$("connection-state").dataset.state=kind;}
 function clear(){
-  last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age","elapsed","attempts","retries","received","duplicates","stop-reason"])text(id,"—");
+  last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age","elapsed","attempts","retries","received","duplicates","stop-reason","operational"])text(id,"—");
   text("model","No current stage data; real-model inference remains disabled.");
   $("drivers").replaceChildren();text("freshness","No current viewer data");
   for(const id of ["traces","positions"])canvasContext($(id));
@@ -48,6 +48,8 @@ function render(data){
   text("model",data.research.reason);text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
   text("stale",data.diagnostics.stale);text("age",data.diagnostics.last_receipt_age_ms??"—");
   const d=data.diagnostics;
+  const quality=d.operational;
+  text("operational",quality?(quality.ready_for_private_viewing?"Private viewing ready":"Private viewing not ready")+" · "+quality.complete_car_drivers+"/"+quality.expected_drivers+" drivers with current complete car and location observations":"Readiness unknown");
   text("elapsed",n(d.elapsed_seconds,1));text("attempts",d.attempts);text("retries",d.retries);
   text("received",d.received);text("duplicates",d.duplicates);
   const reasons={source_exhausted:"Source finished",session_ended:"Session ended",runtime_limit:"Runtime limit reached",

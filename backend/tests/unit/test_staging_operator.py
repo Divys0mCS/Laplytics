@@ -23,6 +23,11 @@ def test_health_local_only_and_terminal_status():
         assert health.status_code == 200 and health.headers["cache-control"] == "no-store"
         assert health.json()["stop_reason"] == "source_exhausted"
         assert health.json()["received"] == source.emitted
+        ready = client.get("/api/stage/ready")
+        assert ready.status_code == 503
+        assert ready.json()["classification"] == "synthetic_only"
+        assert not ready.json()["ready_for_private_viewing"]
+        assert ready.json()["reason"] == "inactive"
         assert "_started_at" not in health.json()
         assert client.get("/api/stage/health", headers={"origin":"https://wrong.example"}).status_code == 403
 
