@@ -78,6 +78,21 @@ jobs:
           path: backend/stage-soak-evidence.json
           if-no-files-found: ignore
 
+      - name: Validate synthetic provider evidence workflow (offline only)
+        run: |
+          set -o pipefail
+          cd backend
+          python -m scripts.validate_live_provider --self-test | tee provider-validation-self-test.json
+          python -c "import json; r=json.load(open('provider-validation-self-test.json')); assert r['self_test_passed'] and r['classification']=='synthetic_self_test' and r['assessment']=='synthetic_only' and not r['provider_connection_verified'] and not r['production_live_enabled'] and not r['real_ml_enabled']"
+
+      - name: Upload synthetic provider validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-validation-self-test
+          path: backend/provider-validation-self-test.json
+          if-no-files-found: ignore
+
       - name: Run integration tests (destructive test database)
         env:
           ENVIRONMENT: test

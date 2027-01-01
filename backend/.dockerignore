@@ -12,3 +12,6 @@ data/processed/
 **/private-research/
 ml_models/
 model_cache/
+
+provider-validation-self-test.json
+stage-soak-evidence.json
