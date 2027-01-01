@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     debug: bool = False
     read_only_api: bool = False
     enable_public_openf1: bool = False
+    enable_private_weekend_history: bool = False
     enable_live_fixture: bool = False
     live_fixture_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     cors_origins: str = "http://localhost,http://127.0.0.1"
@@ -67,7 +68,7 @@ def validate_runtime_settings(config: Settings) -> None:
     secret = config.secret_key
     if len(secret) < 32 or secret != secret.strip() or len(set(secret)) < 8:
         raise ValueError("Production SECRET_KEY requires a separate strong random value")
-    if config.debug or config.enable_live_fixture or config.run_integration_tests or config.allow_test_db_reset:
+    if config.debug or config.enable_live_fixture or config.enable_private_weekend_history or config.run_integration_tests or config.allow_test_db_reset:
         raise ValueError("Production cannot enable debug, synthetic live fixtures or integration reset flags")
     try:
         url = make_url(config.database_url)

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Weekend history</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/weekend.css">
+<script type="module" src="/weekend.mjs"></script>
+</head>
+<body>
+<header><div class="brand"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Telemetry</span></div>
+<nav class="mode-nav" aria-label="Workspace"><a href="/">Lap comparison</a><a href="/weekend.html" aria-current="page">Weekend history</a><a href="/live.html">Live telemetry</a></nav></header>
+<main class="weekend">
+<div class="weekend-heading"><div><p class="eyebrow">Historical telemetry</p><h1>Weekend history</h1><p class="subtle">Recorded lap timing, speed checkpoints, tyre information and session weather.</p></div><span class="source-tag">Private · processed data</span></div>
+<section class="weekend-controls">
+  <form id="weekend-form">
+    <label>Season (optional)<input id="season" type="number" min="1950" max="2100" placeholder="All seasons"></label>
+    <button type="submit" id="load-sessions">Load sessions</button>
+    <label class="wide">Event &amp; session<select id="session" disabled><option>Choose session</option></select></label>
+    <button type="button" id="more-sessions" hidden>More sessions</button>
+  </form>
+  <p id="weekend-status" role="status">Loading private history…</p>
+</section>
+<div id="analysis" hidden>
+<section class="session-heading">
+  <div><h2 id="session-title">Session</h2><p id="session-source" class="subtle"></p></div>
+  <div class="stats"><div><span>Lap records</span><strong id="lap-count">—</strong></div><div><span>Timed laps</span><strong id="timed-count">—</strong></div><div><span>Drivers</span><strong id="driver-count">—</strong></div><div><span>Weather records</span><strong id="weather-count">—</strong></div></div>
+</section>
+<div class="weekend-grid">
+  <section class="laps-panel">
+    <div class="panel-head"><h2>Lap pace comparison</h2><label class="filter"><input type="checkbox" id="reliable-only"> Source-reported accurate, not deleted or generated</label></div>
+    <div class="driver-picks"><label>Primary driver<select id="driver"></select></label><label>Reference driver<select id="reference"></select></label></div>
+    <div id="lap-legend" class="chart-legend"></div><canvas id="lap-chart" role="img" aria-label="Recorded lap duration by lap number"></canvas>
+    <p id="lap-coverage" class="subtle"></p>
+    <div class="table-scroll"><table><thead><tr><th>Driver</th><th>Lap</th><th>Time</th><th>S1</th><th>S2</th><th>S3</th><th>Trap km/h</th><th>Tyre</th><th>Quality</th></tr></thead><tbody id="lap-rows"></tbody></table></div>
+  </section>
+  <section class="weather-panel"><h2>Session weather</h2><p class="subtle">Source-reported session offsets, not live measurements.</p>
+    <div class="chart-legend"><span><i class="orange"></i>Track °C</span><span><i class="blue"></i>Air °C</span></div>
+    <canvas id="weather-chart" role="img" aria-label="Track and air temperature by session time"></canvas>
+    <div class="weather-metrics"><div><span>Observed track range</span><strong id="track-range">—</strong></div><div><span>Observed air range</span><strong id="air-range">—</strong></div><div><span>Rainfall reports</span><strong id="rain-count">—</strong></div></div>
+    <p class="source-note">Speed checkpoints are individual reported values. This source does not include car traces, continuous position, brake or throttle samples.</p>
+  </section>
+</div>
+</div>
+</main>
+</body>
+</html>

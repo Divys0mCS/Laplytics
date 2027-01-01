@@ -6,6 +6,7 @@ from app.database.models.track import TrackModel
 from app.database.models.lap import LapModel
 from app.database.models.lap_trace import LapTraceModel
 from app.database.models.live_observation import LiveSessionModel, LiveObservationModel
+from app.database.models.weekend import HistoricalWeekendModel
 
 __all__ = [
     "TrackModel",
@@ -17,4 +18,5 @@ __all__ = [
     "LapTraceModel",
     "LiveSessionModel",
     "LiveObservationModel",
+    "HistoricalWeekendModel",
 ]
