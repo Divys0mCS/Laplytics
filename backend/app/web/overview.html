@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Overview</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/workspace-shell.css">
+<link rel="stylesheet" href="/overview.css">
+<script type="module" src="/overview.mjs"></script>
+</head>
+<body class="overview-page">
+<header class="workspace-header">
+  <a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a>
+  <nav class="mode-nav" aria-label="Workspace"><a href="/overview.html" aria-current="page">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/live.html">Live telemetry</a></nav>
+</header>
+<main class="overview">
+  <div class="overview-title">
+    <div><h1>Telemetry workspace</h1><p>Explore completed sessions, compare driver performance and monitor available streams.</p></div>
+    <button type="button" id="refresh-status">Refresh status</button>
+  </div>
+
+  <section class="overview-health" aria-labelledby="health-title">
+    <h2 id="health-title">System status</h2>
+    <div class="health-grid">
+      <div><span>API</span><strong id="api-status" data-status="checking">Checking…</strong></div>
+      <div><span>Historical storage</span><strong id="db-status" data-status="checking">Checking…</strong></div>
+      <div><span>Private weekend history</span><strong id="weekend-status" data-status="checking">Checking…</strong></div>
+      <div><span>Live development stream</span><strong id="live-status" data-status="checking">Checking…</strong></div>
+    </div>
+    <p id="status-message" role="status" class="overview-note">Checking local services only. No provider connection will be started.</p>
+  </section>
+
+  <div class="overview-workspaces">
+    <a class="workspace-card primary" href="/">
+      <div class="card-main">
+        <div class="card-kind">Historical analysis</div>
+        <h2>Lap comparison</h2>
+        <p>Compare recorded speed, throttle, brake, gear, RPM, sector times and distance-based deltas.</p>
+      </div>
+      <div class="feature-motif trace-motif" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <span class="workspace-action">Open explorer <span aria-hidden="true">→</span></span>
+    </a>
+    <a class="workspace-card" href="/weekend.html">
+      <div class="card-main"><div class="card-kind">Processed history</div>
+        <h2>Weekend history</h2>
+        <p>Browse privately imported races, qualifying and practice sessions. Compare timing, tyres and weather.</p>
+      </div>
+      <div class="feature-motif grid-motif" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <span class="workspace-action">Browse sessions <span aria-hidden="true">→</span></span>
+    </a>
+    <a class="workspace-card" href="/live.html">
+      <div class="card-main"><div class="card-kind">Streaming development</div>
+        <h2>Live telemetry</h2>
+        <p>View the timing tower, latest positions and live-style telemetry from the local synthetic replay.</p>
+      </div>
+      <div class="feature-motif signal-motif" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <span class="workspace-action">Open live dashboard <span aria-hidden="true">→</span></span>
+    </a>
+  </div>
+  <section class="source-guide" aria-labelledby="source-guide-title"><h2 id="source-guide-title">Data availability</h2>
+    <div class="source-grid"><div><h3>Historical traces</h3><p>Recorded car channels are only available for laps with usable trace observations.</p></div>
+      <div><h3>Lap &amp; weather exports</h3><p>Timing, checkpoint speeds and weather are useful without continuous telemetry; they are not raw stream samples.</p></div>
+      <div><h3>Real-time feed</h3><p>No production live provider is connected by this workspace. The development stream remains synthetic.</p></div></div>
+  </section>
+</main>
+</body>
+</html>
