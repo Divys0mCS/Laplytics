@@ -42,7 +42,8 @@ function render(data){
   text("speed",n(car?.speed_kph));text("throttle",n(car?.throttle_pct));text("gear",n(car?.gear));text("rpm",n(car?.rpm));
   text("brake",typeof car?.brake_active==="boolean"?(car.brake_active?"ON":"OFF"):"—");
   const ended=["completed","stopped","failed"].includes(data.status);
-  text("freshness",ended?"Stream ended · retained final snapshot":a.current?"Current source observation · "+selected.car.observed_at:"No fresh car observation · retained traces are historical");
+  const replay=data.mode==="replay";
+  text("freshness",ended?(replay?"Historical playback ended · retained final snapshot":"Stream ended · retained final snapshot"):a.current?(replay?"Replayed observation · archive timestamp ":"Current source observation · ")+selected.car.observed_at:"No fresh car observation · retained traces are historical");
   text("mean",n(a.mean_speed,1));text("peak",n(a.peak_speed,1));text("mean-throttle",n(a.mean_throttle,1));
   text("brake-share",n(a.brake_sample_percent,1));text("delta",n(a.aligned_speed_delta,1));text("samples",a.samples);
   text("model",data.research.reason);text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
@@ -82,7 +83,16 @@ async function initialize(){
     const result=await fetch("/api/stage/manifest",{cache:"no-store"});
     if(!result.ok)throw Error();
     const {mode,manifest:m}=await result.json();manifest=m;
-    text("source",mode==="fixture"?(m.session.source==="fixture:soak-v1"?"Synthetic soak · not actual F1 data":"Synthetic replay · not actual F1 data"):"Authorized private OpenF1 stage · not for public redistribution");
+    if(mode==="replay"){
+      text("stage-title","Historical telemetry replay");
+      document.title="Laplytics | Private historical replay";
+      text("source","Historical replay · NOT LIVE · Local playback delivery times, not original receipt times");
+      text("timing-note","Archived position only if supplied; lap and sector report availability is not established.");
+      text("receipt-label","Last local playback delivery");
+    }else{
+      text("stage-title","Live telemetry");
+      text("source",mode==="fixture"?(m.session.source==="fixture:soak-v1"?"Synthetic soak · not actual F1 data":"Synthetic replay · not actual F1 data"):"Authorized private OpenF1 stage · not for public redistribution");
+    }
     text("session",manifest.session.name);
     for(const id of ["driver","reference"]){
       const select=$(id);

@@ -1,5 +1,6 @@
 """Live reports cannot silently become validated training examples."""
 from app.live.staging.state import StageState
+from app.live.access import SourceMode
 
 
 def research_status(state: StageState) -> dict:
@@ -10,4 +11,6 @@ def research_status(state: StageState) -> dict:
             "with_approximate_start":sum(r.approximate_start is not None for r in reports),
             "with_pit_out_flag":sum(r.pit_out is not None for r in reports),
             "training_eligible":0,
-            "reason":"Missing verified actual completion and full clean-lap quality evidence; real model validation pending."}
+            "reason": ("Historical playback does not verify original receipt, lap completion or model readiness."
+                       if state.config.mode == SourceMode.REPLAY else
+                       "Missing verified actual completion and full clean-lap quality evidence; real model validation pending.")}

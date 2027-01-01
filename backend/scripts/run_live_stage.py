@@ -1,4 +1,4 @@
-"""Start a standalone private demo or authorized OpenF1 operator dashboard."""
+"""Start a standalone private demo, historical replay or authorized OpenF1 operator dashboard."""
 import argparse
 from pathlib import Path
 
@@ -6,7 +6,8 @@ import uvicorn
 
 from app.live.access import SourceMode
 from app.live.dashboard_fixture import dashboard_source
-from app.live.staging.config import StageConfig,provider_config
+from app.live.staging.config import StageConfig,provider_config,replay_config
+from app.live.staging.archive import load_archive, ArchivedReplay
 from app.live.staging.demo import demo_packets
 from app.live.staging.server import create_stage_app
 from app.live.staging.soak_source import SoakSpec, SyntheticSoak
@@ -15,7 +16,7 @@ from app.live.staging.transport import OpenF1Transport
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode",choices=("fixture","soak","provider"),default="fixture")
+    parser.add_argument("--mode",choices=("fixture","soak","provider","replay"),default="fixture")
     parser.add_argument("--manifest",type=Path)
     parser.add_argument("--confirm-private-authorization",action="store_true")
     parser.add_argument("--port",type=int,default=8765)
@@ -24,11 +25,18 @@ def main(argv=None):
     parser.add_argument("--soak-drivers", type=int)
     parser.add_argument("--soak-hz", type=int)
     parser.add_argument("--gap-at", type=int, action="append", default=[])
+    parser.add_argument("--car-data", type=Path)
+    parser.add_argument("--location", type=Path)
+    parser.add_argument("--position", type=Path)
+    parser.add_argument("--replay-speed", type=int, choices=(1, 2, 5, 10))
     args=parser.parse_args(argv)
     try:
         if args.mode != "soak" and (any(v is not None for v in
             (args.soak_seconds, args.soak_drivers, args.soak_hz)) or args.gap_at):
             raise ValueError("Soak options require synthetic soak mode")
+        if args.mode != "replay" and any(v is not None for v in
+            (args.car_data, args.location, args.position, args.replay_speed)):
+            raise ValueError("Historical archive options require replay mode")
         if args.mode=="provider":
             if args.manifest is None:
                 raise ValueError("Explicit manifest required")
@@ -37,6 +45,13 @@ def main(argv=None):
             # Fail before listening if the optional client dependency is absent.
             import paho.mqtt.client
             factory=transport.packets
+        elif args.mode == "replay":
+            if args.manifest is None or args.car_data is None or args.location is None:
+                raise ValueError("Explicit historical manifest and archives required")
+            config = replay_config(args.manifest, confirm_private_authorization=args.confirm_private_authorization)
+            archive = load_archive(config, car_data=args.car_data, location=args.location, position=args.position)
+            source = ArchivedReplay(archive, speed=args.replay_speed or 1)
+            factory = source.packets
         elif args.mode == "soak":
             if args.manifest or args.confirm_private_authorization:
                 raise ValueError("Synthetic soak mode needs no private manifest")

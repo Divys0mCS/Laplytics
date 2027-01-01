@@ -62,3 +62,27 @@ def load_archive(config: StageConfig, *, car_data: Path, location: Path,
     if (packets[-1].observed_at - packets[0].observed_at).total_seconds() > MAX_ARCHIVE_SPAN_SECONDS:
         raise ValueError("Select a historical excerpt no longer than 30 minutes")
     return tuple(packets)
+
+
+class ArchivedReplay:
+    """Single chronological playback; source time stays distinct from local delivery."""
+
+    def __init__(self, packets: tuple[ArchivedPacket, ...], *, speed=1):
+        if type(speed) is not int or speed not in (1, 2, 5, 10) or not packets:
+            raise ValueError("Unsupported replay speed or missing archive")
+        self._packets, self.speed = packets, speed
+
+    async def packets(self, *, clock=None, sleep=None, utcnow=None):
+        import asyncio
+        from time import monotonic
+
+        clock = monotonic if clock is None else clock
+        sleep = asyncio.sleep if sleep is None else sleep
+        utcnow = (lambda: datetime.now(timezone.utc)) if utcnow is None else utcnow
+        started = clock()
+        first = self._packets[0].observed_at
+        for row in self._packets:
+            deadline = started + (row.observed_at - first).total_seconds() / self.speed
+            # Even equal-time packets yield control to the viewer and cancellation.
+            await sleep(max(0, deadline - clock()))
+            yield Packet(row.topic, row.payload, utcnow())
