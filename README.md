@@ -238,3 +238,10 @@ See the [offline adapter guide](docs/signalr-offline-adapter.md) to switch
 between the existing synthetic source and fictional compressed SignalR-shaped
 messages without changing the WebSocket protocol or dashboard. No provider
 connection is included.
+
+### Workspace overview
+
+Open http://localhost:8000/overview.html for the shared workspace navigation
+and local API, database, imported-history and synthetic-stream status. The
+overview never starts a provider connection or a replay, and existing page
+URLs are unchanged.

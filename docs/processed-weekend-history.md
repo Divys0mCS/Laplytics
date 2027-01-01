@@ -67,3 +67,24 @@ Do not commit CSV files, stored data or raw evidence. For future corrections,
 review changed fingerprints and preserve/export the old session before
 explicit replacement; there is no silent overwrite or destructive downgrade.
 The existing OpenF1 historical explorer and raw archive replay are unchanged.
+
+## Bulk discovery across weekends
+
+For a flat authorized directory, use discovery instead of repeating session
+names:
+
+```powershell
+python -m scripts.import_weekend_history --directory "/path/to/private/files" --discover --confirm-private-authorization
+```
+
+Optionally add `--season 2026` and/or `--event "Australian Grand Prix"` to narrow
+the batch. The default is validation only. Discovery reports complete and
+incomplete pairs, unsupported/empty telemetry files, and aggregate coverage.
+An incomplete pair blocks the entire discovery batch (exit 3); select
+complete sessions explicitly or supply the missing counterpart. Nonempty
+`-Tel.csv` files are reported as unsupported by this *lap-level* importer,
+not interpreted as raw observations. Empty telemetry files do not count as
+coverage. Unrecognized CSV names are counted, not read. Discovery is
+nonrecursive, excludes symbolic links, and is limited to 24 complete sessions
+and 32 MiB per batch. Use `--apply` only on a private local development
+database after validation. The entire batch commits atomically.

@@ -5,22 +5,39 @@ import json
 from pathlib import Path
 
 from app.historical.weekend_csv import SESSION_NAMES, WeekendError, parse_session
+from app.historical.weekend_discovery import aggregate, discover
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", required=True, type=Path)
-    parser.add_argument("--season", type=int, required=True)
-    parser.add_argument("--event", required=True)
-    parser.add_argument("--session", choices=SESSION_NAMES, action="append", required=True)
+    parser.add_argument("--season", type=int)
+    parser.add_argument("--discover", action="store_true", help="Find complete pairs by filename, optionally filter season/event")
+    parser.add_argument("--event")
+    parser.add_argument("--session", choices=SESSION_NAMES, action="append")
     parser.add_argument("--confirm-private-authorization", action="store_true")
     parser.add_argument("--apply", action="store_true",
                         help="Commit to the configured private development database; default is validation only")
     args = parser.parse_args(argv)
-    if not args.confirm_private_authorization or len(args.session) != len(set(args.session)):
-        parser.error("Explicit private data-use authorization and distinct sessions required")
+    if not args.confirm_private_authorization:
+        parser.error("Explicit private data-use authorization required")
+    if args.discover and args.session:
+        parser.error("Discovery cannot be combined with explicit sessions")
+    if not args.discover and (args.season is None or not args.event or not args.session
+                              or len(args.session) != len(set(args.session))):
+        parser.error("Specify season, event and distinct sessions, or use --discover")
+    discovery = None
     try:
-        sessions = [parse_session(args.directory, args.season, args.event, name) for name in args.session]
+        if args.discover:
+            discovery = discover(args.directory, season=args.season, event=args.event)
+            if discovery.incomplete or not discovery.complete:
+                print(json.dumps({"classification": "private_processed_weekend_import",
+                                  "applied": False, "discovery": discovery.report(),
+                                  "sessions": []}, allow_nan=False))
+                return 3
+            sessions = discovery.parse_all()
+        else:
+            sessions = [parse_session(args.directory, args.season, args.event, name) for name in args.session]
         results = [s.summary() | {"status": "validated"} for s in sessions]
         if args.apply:
             from app.config.settings import settings
@@ -42,7 +59,8 @@ def main(argv=None):
         reason = str(exc) if isinstance(exc, WeekendError) else "Could not read the paired CSV files"
         parser.exit(2, f"Import rejected: {reason}\n")
     print(json.dumps({"classification": "private_processed_weekend_import", "applied": args.apply,
-                      "sessions": results}, allow_nan=False))
+                      "sessions": results, "coverage": aggregate(sessions),
+                      "discovery": discovery.report() if discovery else None}, allow_nan=False))
     return 0
 
 
