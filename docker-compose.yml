@@ -36,6 +36,7 @@ services:
       DEBUG: "false"
       READ_ONLY_API: "true"
       ENABLE_LIVE_FIXTURE: ${ENABLE_LIVE_FIXTURE:-false}
+      LIVE_INGESTION_SOURCE: ${LIVE_INGESTION_SOURCE:-fixture}
       ENABLE_PRIVATE_WEEKEND_HISTORY: ${ENABLE_PRIVATE_WEEKEND_HISTORY:-false}
       LIVE_FIXTURE_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
       CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000

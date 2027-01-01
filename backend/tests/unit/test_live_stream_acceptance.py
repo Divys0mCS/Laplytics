@@ -7,6 +7,8 @@ import json
 import socket
 from datetime import datetime
 
+import pytest
+
 from uvicorn import Config, Server
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosedOK
@@ -16,7 +18,9 @@ from app.live.stream_runtime import FixtureRuntime
 from app.main import app
 
 
-def test_real_websocket_concurrent_clients_and_resume(monkeypatch):
+@pytest.mark.parametrize("upstream", ["fixture", "signalr_fixture"])
+def test_real_websocket_concurrent_clients_and_resume(monkeypatch, upstream):
+    monkeypatch.setattr(settings, "live_ingestion_source", upstream)
     monkeypatch.setattr(settings, "enable_live_fixture", True)
     monkeypatch.setattr(settings, "environment", "test")
     monkeypatch.setattr(settings, "live_fixture_origins", "http://localhost:8000")
