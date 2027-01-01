@@ -225,3 +225,6 @@ backend/stage-soak-evidence.json
 
 # Offline synthetic provider assessment (not a real-data report)
 backend/provider-validation-self-test.json
+
+# Synthetic model-review acceptance output
+backend/historical-review-self-test.json
