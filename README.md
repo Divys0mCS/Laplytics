@@ -193,3 +193,9 @@ See [private release validation](docs/release-validation.md) for revision-bound
 provider, model, 24-hour host observation and release review tooling. Actual
 external evidence and independent review are still required; synthetic tests
 cannot approve production live telemetry, ML or release activation.
+
+### Phase 13 — Private historical telemetry replay
+
+See [historical replay guide](docs/historical-replay.md) for the local,
+completed-session archive workflow, explicit authorization and dashboard.
+Playback preserves source time and never claims to be real-time data.
