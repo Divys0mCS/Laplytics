@@ -82,6 +82,7 @@ class _Reader:
     def __init__(self, root):
         self.root = root
         self.total_bytes = self.files = 0
+        self.file_digests = {}
         self.digest = sha256(b"tracinginsights-processed-review-v1\0")
 
     def path(self, *parts):
@@ -108,11 +109,13 @@ class _Reader:
         self.total_bytes += len(raw)
         # Bind both relative filenames and their exact bytes; no raw output.
         relative = "/".join(parts).encode()
-        self.digest.update(len(relative).to_bytes(8, "big") + relative + sha256(raw).digest())
+        file_digest = sha256(raw).digest()
+        self.file_digests["/".join(parts)] = file_digest.hex()
+        self.digest.update(len(relative).to_bytes(8, "big") + relative + file_digest)
         return json.loads(raw, object_pairs_hook=_unique, parse_constant=_reject_constant)
 
 
-def _session(reader):
+def _session_metadata(reader):
     info = reader.read("session_info.json")
     if not isinstance(info, dict) or not isinstance(info.get("session_info"), dict):
         raise ValueError("Missing session metadata")
@@ -134,7 +137,11 @@ def _session(reader):
         raise ValueError("Malformed session status")
     # A final status is supporting evidence only, not full-window proof.
     terminal = statuses["Status"][-1] in {"Finished", "Finalised", "Ends"}
-    return f"{year}-{event}-{name}", provider_ids, terminal
+    return f"{year}-{event}-{name}", provider_ids, terminal, year, event, name
+
+
+def _session(reader):
+    return _session_metadata(reader)[:3]
 
 
 def _drivers(reader):
@@ -179,7 +186,7 @@ def _timings(reader, code, number):
     return rows
 
 
-def _lap(reader, code, lap, prefix):
+def _checked_lap(reader, code, lap, prefix):
     obj = reader.read(code, f"{lap}_tel.json")
     if not isinstance(obj, dict) or not isinstance(obj.get("tel"), dict):
         raise ValueError("Missing telemetry")
@@ -220,11 +227,15 @@ def _lap(reader, code, lap, prefix):
     span = times[-1] - times[0]
     if not math.isfinite(span):
         raise ValueError("Invalid relative time span")
-    return {"samples": n, "complete_car_samples": complete, "missing": missing,
+    return tel, {"samples": n, "complete_car_samples": complete, "missing": missing,
             "outside": outside, "median_interval_s": median(gaps) if gaps else None,
             "max_gap_s": max(gaps, default=None), "elapsed_span_s": span,
             "source_column_present": "Source" in tel,
             "absolute_timestamp_column_present": "Date" in tel}
+
+
+def _lap(reader, code, lap, prefix):
+    return _checked_lap(reader, code, lap, prefix)[1]
 
 
 def review_tracinginsights(directory, drivers, *, confirm_private_authorization, env=None):

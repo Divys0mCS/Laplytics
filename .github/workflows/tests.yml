@@ -168,6 +168,11 @@ jobs:
           cd backend
           PYTHONPATH=. python tests/browser/weekend_history_browser.py
 
+      - name: Run processed lap-trace Chromium acceptance (fictional input only)
+        run: |
+          cd backend
+          PYTHONPATH=. python tests/browser/processed_laps_browser.py
+
       - name: Upload live dashboard screenshots
         if: always()
         uses: actions/upload-artifact@v4

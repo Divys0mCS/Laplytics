@@ -82,8 +82,9 @@ source flags/timestamps and source session/meeting/circuit identities.
 Verify their identity crosswalk and chronological coverage independently;
 do not present this processed JSON or a merged/resampled CSV as that raw
 source. Materialize the existing private archive format only when the source
-contract is met. Keep processed lap telemetry separate from raw session replay; an importer
-for historical lap comparisons must explicitly identify its processed source.
+contract is met. Keep processed lap telemetry separate from raw session replay. The private
+[processed lap-trace importer](processed-lap-traces.md) accepts explicitly
+selected laps and preserves this classification, without changing raw gates.
 
 No external data, private approval reference or archive report belongs in
 version control. Full raw-session integration and original provider receipts
