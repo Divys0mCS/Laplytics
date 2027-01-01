@@ -75,6 +75,10 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
     async def manifest():
         return {"mode":config.mode.value,"manifest":config.manifest}
 
+    @app.get("/api/stage/health")
+    async def health():
+        return JSONResponse(state.diagnostics(), status_code=503 if state.report.status == "failed" else 200)
+
     @app.websocket("/api/stage/ws")
     async def websocket(socket: WebSocket,driver: int,reference: int | None=None):
         nonlocal active

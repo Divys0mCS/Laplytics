@@ -8,7 +8,7 @@ let socket=null,manifest=null,last=null,terminal=false;
 const fields=["speed","throttle","brake","gear","rpm","mean","peak","mean-throttle","brake-share","delta","samples"];
 function connection(label,kind){text("connection-state",label);$("connection-state").dataset.state=kind;}
 function clear(){
-  last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age"])text(id,"—");
+  last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age","elapsed","attempts","retries","received","duplicates","stop-reason"])text(id,"—");
   text("model","No current stage data; real-model inference remains disabled.");
   $("drivers").replaceChildren();text("freshness","No current viewer data");
   for(const id of ["traces","positions"])canvasContext($(id));
@@ -47,6 +47,15 @@ function render(data){
   text("brake-share",n(a.brake_sample_percent,1));text("delta",n(a.aligned_speed_delta,1));text("samples",a.samples);
   text("model",data.research.reason);text("invalid",data.diagnostics.invalid);text("conflicts",data.diagnostics.conflicts);
   text("stale",data.diagnostics.stale);text("age",data.diagnostics.last_receipt_age_ms??"—");
+  const d=data.diagnostics;
+  text("elapsed",n(d.elapsed_seconds,1));text("attempts",d.attempts);text("retries",d.retries);
+  text("received",d.received);text("duplicates",d.duplicates);
+  const reasons={source_exhausted:"Source finished",session_ended:"Session ended",runtime_limit:"Runtime limit reached",
+    operator_cancelled:"Operator stopped the stage",transport_rejected:"Source rejected the connection or protocol",
+    transport_interrupted:"Source interruption",retry_budget_exhausted:"Retry budget exhausted",
+    unexpected_failure:"Unexpected stage failure"};
+  text("stop-reason",reasons[d.stop_reason]??(data.status==="retrying"?"Recovering after a source discontinuity":reasons[d.last_failure]??"No source failure reported"));
+
   const state={manifest:data.manifest,lastObserved:data.trace.length?Date.parse(data.trace.at(-1).observed_at):null,samples:()=>data.trace};
   drawCharts($("traces"),state,data.selected_driver,15);positions(rows);
 }
@@ -61,7 +70,7 @@ function connect(){
     const data=JSON.parse(e.data);
     if(data.selected_driver!==Number($("driver").value)||!Array.isArray(data.drivers)||!Array.isArray(data.trace))throw Error();
     render(data);terminal=["completed","stopped","failed"].includes(data.status);
-    connection(terminal?data.status:"Connected · "+data.status,terminal?"complete":"connected");
+    connection(terminal?data.status:"Connected · "+data.status,terminal?(data.status==="failed"?"error":"complete"):"connected");
   }catch{ws.close();clear();connection("Invalid stage response","error");}};
   ws.onclose=()=>{if(socket!==ws)return;if(!terminal){clear();connection("Viewer disconnected","error");}};
   ws.onerror=()=>{if(socket===ws)connection("Viewer connection failed","error");};
@@ -71,7 +80,7 @@ async function initialize(){
     const result=await fetch("/api/stage/manifest",{cache:"no-store"});
     if(!result.ok)throw Error();
     const {mode,manifest:m}=await result.json();manifest=m;
-    text("source",mode==="fixture"?"Synthetic replay · not actual F1 data":"Authorized private OpenF1 stage · not for public redistribution");
+    text("source",mode==="fixture"?(m.session.source==="fixture:soak-v1"?"Synthetic soak · not actual F1 data":"Synthetic replay · not actual F1 data"):"Authorized private OpenF1 stage · not for public redistribution");
     text("session",manifest.session.name);
     for(const id of ["driver","reference"]){
       const select=$(id);

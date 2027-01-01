@@ -78,6 +78,15 @@ class StageState:
             reports[value.lap]=value
         self.accepted+=1
 
+    def diagnostics(self, *, now=None):
+        now = now or datetime.now(timezone.utc)
+        return self.report.diagnostics() | {
+            "accepted": self.accepted, "duplicates": self.duplicates,
+            "conflicts": self.conflicts, "stale": self.stale,
+            "last_receipt_age_ms": max(0, round((now - self.last_receipt).total_seconds() * 1000))
+                if self.last_receipt else None,
+        }
+
     def snapshot(self,driver: int,reference: int | None=None, *, now=None):
         manifest=self.config.manifest
         if driver not in manifest.driver_numbers or reference is not None and reference not in manifest.driver_numbers:
@@ -122,6 +131,4 @@ class StageState:
                              "peak_speed":max(speed,default=None),"mean_throttle":mean(throttle) if throttle else None,
                              "brake_sample_percent":100*sum(brake)/len(brake) if brake else None,
                              "aligned_speed_delta":delta,"current":fresh(latest)},
-                "diagnostics":self.report.diagnostics()|{"accepted":self.accepted,"duplicates":self.duplicates,
-                    "conflicts":self.conflicts,"stale":self.stale,
-                    "last_receipt_age_ms":age(self.last_receipt) if self.last_receipt else None}}
+                "diagnostics":self.diagnostics(now=now)}

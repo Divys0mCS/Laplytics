@@ -9,18 +9,26 @@ from app.live.dashboard_fixture import dashboard_source
 from app.live.staging.config import StageConfig,provider_config
 from app.live.staging.demo import demo_packets
 from app.live.staging.server import create_stage_app
+from app.live.staging.soak_source import SoakSpec, SyntheticSoak
 from app.live.staging.transport import OpenF1Transport
 
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode",choices=("fixture","provider"),default="fixture")
+    parser.add_argument("--mode",choices=("fixture","soak","provider"),default="fixture")
     parser.add_argument("--manifest",type=Path)
     parser.add_argument("--confirm-private-authorization",action="store_true")
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--max-seconds",type=int,default=21600)
+    parser.add_argument("--soak-seconds", type=int)
+    parser.add_argument("--soak-drivers", type=int)
+    parser.add_argument("--soak-hz", type=int)
+    parser.add_argument("--gap-at", type=int, action="append", default=[])
     args=parser.parse_args(argv)
     try:
+        if args.mode != "soak" and (any(v is not None for v in
+            (args.soak_seconds, args.soak_drivers, args.soak_hz)) or args.gap_at):
+            raise ValueError("Soak options require synthetic soak mode")
         if args.mode=="provider":
             if args.manifest is None:
                 raise ValueError("Explicit manifest required")
@@ -29,6 +37,16 @@ def main(argv=None):
             # Fail before listening if the optional client dependency is absent.
             import paho.mqtt.client
             factory=transport.packets
+        elif args.mode == "soak":
+            if args.manifest or args.confirm_private_authorization:
+                raise ValueError("Synthetic soak mode needs no private manifest")
+            spec = SoakSpec(
+                seconds=900 if args.soak_seconds is None else args.soak_seconds,
+                drivers=20 if args.soak_drivers is None else args.soak_drivers,
+                hz=4 if args.soak_hz is None else args.soak_hz,
+                gaps=tuple(args.gap_at), real_time=True)
+            source = SyntheticSoak(spec)
+            config, factory = source.config, source.packets
         else:
             if args.manifest or args.confirm_private_authorization:
                 raise ValueError("Fixture mode needs no private manifest")
