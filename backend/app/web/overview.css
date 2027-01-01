@@ -14,7 +14,7 @@
 .health-grid strong[data-status=limited] {color:#ffcf87}.health-grid strong[data-status=limited]::before{background:#ffcf87}
 .health-grid strong[data-status=unavailable] {color:#ffaaa1}.health-grid strong[data-status=unavailable]::before{background:#ff8c7f}
 .overview-note {color:#a9bbcf;font-size:.83rem;margin:.8rem 0 0;line-height:1.5}
-.overview-workspaces {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:1rem 0}
+.overview-workspaces {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem;margin:1rem 0}
 .workspace-card {display:flex;flex-direction:column;gap:1.2rem;min-height:18rem;overflow:hidden;position:relative;border:1px solid #31485f;background:#0c1723;border-radius:.5rem;padding:1.2rem;color:#f4f8fe;text-decoration:none;transition:border-color .15s,background .15s}
 .workspace-card.primary {border-color:#a46434;background:linear-gradient(140deg,#1d201f 0%,#0e1926 60%)}
 .workspace-card:hover {border-color:#5cdbff;background:#142536}
@@ -35,6 +35,7 @@
 .source-grid>div {border-left:2px solid #3b5a70;padding-left:.8rem}
 .source-grid h3 {color:#d4e2ef;font-size:.9rem;margin:0 0 .35rem}
 .source-grid p {margin:0;color:#a9bbcf;font-size:.82rem;line-height:1.5}
+@media(min-width:851px) and (max-width:1100px){.overview-workspaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.health-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-workspaces,.source-grid{grid-template-columns:minmax(0,1fr)}.workspace-card{min-height:0}.feature-motif{height:2.2rem}}
 @media(max-width:390px){.health-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.workspace-card{transition:none}}

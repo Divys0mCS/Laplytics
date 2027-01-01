@@ -7,6 +7,7 @@ from app.database.models.lap import LapModel
 from app.database.models.lap_trace import LapTraceModel
 from app.database.models.live_observation import LiveSessionModel, LiveObservationModel
 from app.database.models.weekend import HistoricalWeekendModel
+from app.database.models.processed_lap import ProcessedLapModel
 
 __all__ = [
     "TrackModel",
@@ -19,4 +20,5 @@ __all__ = [
     "LiveSessionModel",
     "LiveObservationModel",
     "HistoricalWeekendModel",
+    "ProcessedLapModel",
 ]

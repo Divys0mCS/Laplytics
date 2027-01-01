@@ -17,6 +17,7 @@ from app.api.error_handlers import (
 from app.api.routes.live_stream import router as live_stream_router
 from app.api.routes.historical import router as historical_router
 from app.api.routes.weekend_history import router as weekend_history_router
+from app.api.routes.processed_laps import router as processed_laps_router
 from app.api.routes.analysis import router as analysis_router
 from app.api.routes.drivers import router as drivers_router
 from app.api.routes.laps import router as laps_router
@@ -91,6 +92,7 @@ def readiness_check(response: Response, db: Session = Depends(get_db)) -> dict[s
 
 app.include_router(historical_router, prefix="/api/v1/historical")
 app.include_router(weekend_history_router, prefix="/api/v1/weekend-history")
+app.include_router(processed_laps_router, prefix="/api/v1/processed-traces")
 app.include_router(analysis_router, prefix="/api/v1/analysis")
 app.include_router(tracks_router, prefix="/api/v1/tracks")
 app.include_router(races_router, prefix="/api/v1/races")

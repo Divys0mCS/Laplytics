@@ -210,7 +210,9 @@ distinct-circuit review and ordered virtual-clock processing of private archives
 See [TracingInsights source qualification](docs/tracinginsights-qualification.md)
 for the private read-only processed-lap JSON diagnostic. Processed traces
 are distinct from independent raw session observations and must be identified
-as such. The diagnostic does not yet import this format into the explorer.
+as such. P21.2 adds an isolated private [processed lap-trace importer and
+comparison page](docs/processed-lap-traces.md); the ordinary distance-based
+explorer and raw replay contracts are unchanged.
 
 ## Current development priorities
 

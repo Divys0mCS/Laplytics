@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplytics | Processed lap traces</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/workspace-shell.css">
+<link rel="stylesheet" href="/processed.css">
+<script type="module" src="/processed.mjs"></script>
+</head>
+<body>
+<header class="workspace-header"><a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a><nav class="mode-nav" aria-label="Workspace"><a href="/overview.html">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/processed.html" aria-current="page">Processed traces</a><a href="/live.html">Live telemetry</a></nav></header>
+<main class="processed">
+<div class="processed-heading"><div><h1>Processed lap traces</h1><p>Compare privately imported car channels on their original relative time axis.</p></div><span class="source-tag">Private · processed JSON</span></div>
+<div class="processed-workspace">
+<aside>
+<section>
+<h2>Imported laps</h2>
+<form id="processed-form">
+<label>Season (optional)<input id="processed-season" type="number" min="1950" max="2100" placeholder="All imported seasons"></label>
+<label>Source session key (optional)<input id="processed-session-key" type="number" min="1" max="2147483647" placeholder="All source sessions"></label>
+<button type="submit">Load laps</button>
+</form>
+<p id="processed-catalog-status" role="status">Loading imported traces…</p>
+<button type="button" id="processed-more" hidden>Load more laps</button>
+<label class="primary-select">Primary lap<select id="processed-primary" disabled><option>Choose lap</option></select></label>
+<label class="reference-select">Reference (same source session)<select id="processed-reference" disabled><option value="">No reference</option></select></label>
+</section>
+<section class="processed-note"><h2>Source and limitations</h2><p>These source-provided arrays may include aligned or resampled values. They are not raw car or position packets. No distance, UTC observation timestamps, or lap-time delta is reconstructed.</p></section>
+</aside>
+<section class="processed-analysis" aria-labelledby="plot-title">
+<div class="plot-head"><h2 id="plot-title">Time-domain comparison</h2><label>Channel<select id="processed-channel"><option value="speed_kph">Speed</option><option value="throttle_pct">Throttle</option><option value="brake_active">Brake state</option><option value="gear">Gear</option><option value="rpm">RPM</option></select></label></div>
+<p id="processed-analysis-status" role="status">Choose an imported lap.</p>
+<div id="processed-content" hidden>
+<div id="processed-legend" class="processed-legend"></div>
+<canvas id="processed-chart" role="img" aria-label="Selected processed telemetry samples versus source-relative seconds"></canvas>
+<p class="processed-caption">Source-relative seconds as supplied. Lines break at missing values and gaps greater than one second.</p>
+<div class="processed-table"><table><thead><tr><th>Lap</th><th>Samples</th><th>Missing channel values</th><th>Source time span (s)</th><th>Largest gap (s)</th></tr></thead><tbody id="processed-rows"></tbody></table></div>
+</div>
+</section>
+</div>
+</main>
+</body>
+</html>
