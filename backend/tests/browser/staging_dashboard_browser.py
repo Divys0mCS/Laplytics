@@ -47,7 +47,8 @@ async def run():
                     await page.locator("#reference").select_option("11")
                     await expect(page.locator("#speed")).not_to_have_text("—")
                     await expect(page.locator("#mean")).not_to_have_text("—")
-                    await expect(page.locator("#model")).to_contain_text("real model validation pending")
+                    await expect(page.locator("#model")).to_have_count(0)
+                    await expect(page.locator("#operational")).to_contain_text("Private viewing")
                     await expect(page.locator("#drivers")).to_contain_text("20.000",timeout=18000)
                     for selector in ("#traces","#positions"):
                         assert await page.locator(selector).evaluate("""c => {
@@ -75,7 +76,7 @@ async def run():
             await asyncio.wait_for(serving,5)
         finally:
             listener.close()
-    print("Private staging Chromium acceptance passed (desktop/mobile, reports, comparison, model gate).")
+    print("Private staging Chromium acceptance passed (desktop/mobile, reports, comparison, stream health).")
 
 
 if __name__=="__main__":
