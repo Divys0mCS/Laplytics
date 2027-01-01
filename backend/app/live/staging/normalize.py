@@ -1,5 +1,5 @@
 """Normalize documented provider objects without synthesizing timing semantics."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime,timedelta
 from math import isfinite
 import json
@@ -91,3 +91,36 @@ def normalize_packet(packet: Packet,manifest: SessionManifest) -> LiveObservatio
         return PositionReport(driver,positive_int(row["position"],100),observed("date"),packet.received_at)
     observed("date")
     return normalize_record(RawEvent(packet.topic,row),manifest,received_at=packet.received_at)
+
+
+@dataclass(frozen=True)
+class NormalizedFrame:
+    """Private in-process envelope; a rejected source record has no value."""
+    manifest: SessionManifest = field(repr=False)
+    value: LiveObservation | LapReport | PositionReport | None = field(repr=False)
+
+    def __post_init__(self):
+        value=self.value
+        if value is None:
+            return
+        if not isinstance(value,(LiveObservation,LapReport,PositionReport)):
+            raise ValueError("Unknown normalized frame type")
+        driver=value.driver_number if isinstance(value,LiveObservation) else value.driver
+        if driver not in self.manifest.driver_numbers:
+            raise ValueError("Normalized driver outside manifest")
+        if isinstance(value,LiveObservation) and (
+            value.source!=self.manifest.session.source or value.session_key!=self.manifest.session.session_key
+        ):
+            raise ValueError("Normalized identity outside manifest")
+        observed=value.approximate_start if isinstance(value,LapReport) else value.observed_at
+        if (value.received_at.utcoffset() is None or observed is not None and
+            (observed.utcoffset() is None or not self.manifest.session.starts_at<=observed<=self.manifest.session.ends_at
+             or observed>value.received_at+timedelta(seconds=5))):
+            raise ValueError("Normalized timestamps outside manifest")
+
+
+def normalized_frame(packet: Packet, manifest: SessionManifest) -> NormalizedFrame:
+    try:
+        return NormalizedFrame(manifest, normalize_packet(packet, manifest))
+    except (ValueError, KeyError, TypeError, OverflowError, RecursionError, AttributeError):
+        return NormalizedFrame(manifest, None)

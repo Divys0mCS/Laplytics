@@ -8,6 +8,7 @@ from app.live.access import SourceMode
 from app.live.staging.config import StageConfig
 from app.live.staging.archive import HistoricalReplayRejected
 from app.live.staging.transport import TransportInterrupted, TransportRejected
+from app.live.staging.transport import TransportRotated
 
 
 @dataclass
@@ -16,6 +17,7 @@ class StageReport:
     attempts: int = 0
     retries: int = 0
     gap_count: int = 0
+    credential_rotations: int = 0
     received: int = 0
     invalid: int = 0
     elapsed_seconds: float = 0.0
@@ -66,12 +68,24 @@ async def run_stage(config: StageConfig, source_factory, consume, on_gap, report
                     report.status = "completed" if config.mode in {SourceMode.FIXTURE, SourceMode.REPLAY} else "stopped"
                     report.stop_reason = "source_exhausted"
                     return
-                except TransportInterrupted:
+                except TransportInterrupted as interruption:
                     # A reconnect does not backfill lost packets. Clear current
                     # observations even when the retry budget has been exhausted.
                     report.last_failure = "transport_interrupted"
                     report.gap_count += 1
                     on_gap()
+                    if isinstance(interruption,TransportRotated):
+                        # MQTT credentials are negotiated on CONNECT. Rotate the
+                        # socket before expiry without burning the outage budget.
+                        if report.credential_rotations>=24:
+                            report.status="failed"
+                            report.stop_reason="retry_budget_exhausted"
+                            return
+                        report.credential_rotations+=1
+                        report.last_failure="credential_rotation"
+                        report.status="retrying"
+                        config.require()
+                        continue
                     if report.retries >= max_retries:
                         report.status = "failed"
                         report.stop_reason = "retry_budget_exhausted"

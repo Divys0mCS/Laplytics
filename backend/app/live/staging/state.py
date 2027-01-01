@@ -9,7 +9,7 @@ from app.live.contracts import LiveObservation
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import StageReport
 from app.live.staging.operational import current, operational_status
-from app.live.staging.normalize import LapReport,PositionReport,normalize_packet
+from app.live.staging.normalize import LapReport,PositionReport,NormalizedFrame,normalize_packet
 
 
 @dataclass(frozen=True)
@@ -20,10 +20,11 @@ class ConsumeResult:
 
 
 class StageState:
-    def __init__(self,config: StageConfig, *, trace_limit=240,lap_limit=128):
+    def __init__(self,config: StageConfig, *, trace_limit=240,lap_limit=128,ingestion_diagnostics=None):
         if not 1<=trace_limit<=500 or not 1<=lap_limit<=200:
             raise ValueError("Invalid state limits")
         self.config=config
+        self.ingestion_diagnostics=ingestion_diagnostics
         self.report=StageReport()
         self.trace_limit,self.lap_limit=trace_limit,lap_limit
         self.accepted=self.duplicates=self.conflicts=self.stale=0
@@ -38,13 +39,20 @@ class StageState:
         self.replay_cursor=None
 
     def consume(self,packet) -> ConsumeResult:
-        if self.config.mode == SourceMode.REPLAY and packet.topic == "v1/laps":
+        if isinstance(packet, NormalizedFrame):
+            if packet.manifest!=self.config.manifest or packet.value is None:
+                raise ValueError("Rejected normalized frame")
+            value=packet.value
+        else:
+            if self.config.mode == SourceMode.REPLAY and packet.topic == "v1/laps":
+                raise ValueError("Historical lap-report availability cannot be reconstructed")
+            value=normalize_packet(packet,self.config.manifest)
+        if self.config.mode == SourceMode.REPLAY and isinstance(value,LapReport):
             raise ValueError("Historical lap-report availability cannot be reconstructed")
-        value=normalize_packet(packet,self.config.manifest)
         if self.config.mode == SourceMode.REPLAY:
             self.replay_cursor = max(self.replay_cursor or value.observed_at, value.observed_at)
         original = value
-        self.last_receipt=packet.received_at
+        self.last_receipt=value.received_at
         if isinstance(value,LiveObservation):
             key=(value.driver_number,value.channels.kind)
             prior=self.latest.get(key)
@@ -100,13 +108,16 @@ class StageState:
 
     def diagnostics(self, *, now=None):
         now = now or datetime.now(timezone.utc)
-        return self.report.diagnostics() | {
+        result = self.report.diagnostics() | {
             "operational": operational_status(self, now=now),
             "accepted": self.accepted, "duplicates": self.duplicates,
             "conflicts": self.conflicts, "stale": self.stale,
             "last_receipt_age_ms": max(0, round((now - self.last_receipt).total_seconds() * 1000))
                 if self.last_receipt else None,
         }
+        if self.ingestion_diagnostics is not None:
+            result["ingestion"]=self.ingestion_diagnostics()
+        return result
 
     def snapshot(self,driver: int,reference: int | None=None, *, now=None):
         manifest=self.config.manifest

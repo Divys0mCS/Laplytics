@@ -8,15 +8,22 @@ from time import monotonic
 
 from app.live.access import SourceMode
 from app.live.staging.config import StageConfig
+from app.live.staging.oauth import OpenF1TokenManager, OAuthRejected, OAuthUnavailable
 
 TOPICS=("v1/car_data","v1/location","v1/laps","v1/position")
 HOST="mqtt.openf1.org"
 PORT=8883
+WEBSOCKET_PORT=8084
+WEBSOCKET_PATH="/mqtt"
 MAX_PACKET_BYTES=256*1024
 
 
 class TransportInterrupted(ConnectionError):
     """A connection loss or bounded queue overflow; no continuity guarantee."""
+
+
+class TransportRotated(TransportInterrupted):
+    """Planned credential rollover; mark a gap, not a failed network retry."""
 
 
 class TransportRejected(ValueError):
@@ -33,6 +40,13 @@ class Packet:
 def make_client():
     import paho.mqtt.client as mqtt
     return mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,reconnect_on_failure=False)
+
+
+def make_websocket_client():
+    import paho.mqtt.client as mqtt
+    client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,transport="websockets",reconnect_on_failure=False)
+    client.ws_set_options(path=WEBSOCKET_PATH)
+    return client
 
 
 class TransportMetrics:
@@ -62,17 +76,37 @@ class TransportMetrics:
 
 
 class OpenF1Transport:
-    def __init__(self,config: StageConfig, *, client_factory=make_client, capacity=512,
-                 connect_timeout=12.0,idle_timeout=30.0,clock=monotonic):
+    def __init__(self,config: StageConfig, *, client_factory=None, capacity=512, websocket=False,
+                 connect_timeout=12.0,idle_timeout=30.0,clock=monotonic,token_manager=None):
         if (config.mode!=SourceMode.PROVIDER or not 1<=capacity<=2048
             or not 0<connect_timeout<=60 or not 0<idle_timeout<=120):
             raise ValueError("Invalid provider transport configuration")
-        self.config,self.client_factory=config,client_factory
+        self.config=config
+        self.client_factory=client_factory or (make_websocket_client if websocket else make_client)
+        self.websocket=websocket
         self.capacity,self.connect_timeout,self.idle_timeout,self.clock=capacity,connect_timeout,idle_timeout,clock
         self.metrics = TransportMetrics()
+        if token_manager is not None and config.credentials is None:
+            raise ValueError("Dynamic token manager requires authorized credentials")
+        self.token_manager=token_manager or (OpenF1TokenManager(config.credentials) if config.credentials else None)
+
+    def diagnostics(self):
+        result=self.metrics.summary()
+        if self.token_manager is not None:
+            result["oauth"]=self.token_manager.diagnostics()
+        return result
 
     async def packets(self):
         self.config.require()
+        lease=None
+        manager=self.token_manager
+        if manager is not None:
+            try:
+                lease=await manager.acquire()
+            except OAuthRejected:
+                raise TransportRejected("OpenF1 token exchange rejected") from None
+            except OAuthUnavailable:
+                raise TransportInterrupted("OpenF1 token service unavailable") from None
         client=self.client_factory()
         inbox=Queue(maxsize=self.capacity)
         ready,interrupted,rejected,closed=Event(),Event(),Event(),Event()
@@ -131,16 +165,35 @@ class OpenF1Transport:
         client.on_message=on_message
         client.on_disconnect=on_disconnect
         client.on_connect_fail=on_connect_fail
-        client.username_pw_set("laplytics-private-stage",password=self.config.token)
+        client.username_pw_set("laplytics-private-stage",password=lease.value if lease is not None else self.config.token)
         client.tls_set()  # Default TLS client verification; never disable hostname/certificate checks.
         started=False
+        renewal=None
+
+        def check_renewal():
+            if renewal is None:
+                return
+            if renewal.done():
+                try:
+                    renewal.result()
+                except OAuthRejected:
+                    raise TransportRejected("OpenF1 token renewal rejected") from None
+                except OAuthUnavailable:
+                    raise TransportInterrupted("OpenF1 token renewal unavailable") from None
+                raise TransportRotated("OpenF1 token renewed")
+            if manager.clock()>=lease.expires_at:
+                raise TransportInterrupted("OpenF1 token expired before renewal")
+
         try:
+            if lease is not None:
+                renewal=asyncio.create_task(manager.renew(lease))
             self.metrics.increment("attempts")
-            client.connect_async(HOST,PORT,keepalive=30)
+            client.connect_async(HOST,WEBSOCKET_PORT if self.websocket else PORT,keepalive=30)
             client.loop_start()
             started=True
             deadline=self.clock()+self.connect_timeout
             while not ready.is_set():
+                check_renewal()
                 if rejected.is_set():
                     raise TransportRejected("Provider connection/subscription rejected")
                 if interrupted.is_set():
@@ -151,6 +204,7 @@ class OpenF1Transport:
                 await asyncio.sleep(.02)
             last=self.clock()
             while True:
+                check_renewal()
                 if rejected.is_set():
                     raise TransportRejected("Provider protocol rejected")
                 if interrupted.is_set():
@@ -168,6 +222,10 @@ class OpenF1Transport:
                 yield packet
         finally:
             closed.set()
+            if renewal is not None:
+                if not renewal.done():
+                    renewal.cancel()
+                await asyncio.gather(renewal,return_exceptions=True)
             if started:
                 try:
                     client.disconnect()
