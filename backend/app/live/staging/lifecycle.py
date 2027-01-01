@@ -1,12 +1,12 @@
 """One private producer, bounded reconnect, honest gap accounting."""
 import asyncio
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from time import monotonic
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 
 from app.live.access import SourceMode
 from app.live.staging.config import StageConfig
-from app.live.staging.transport import TransportInterrupted
+from app.live.staging.transport import TransportInterrupted, TransportRejected
 
 
 @dataclass
@@ -18,62 +18,84 @@ class StageReport:
     received: int = 0
     invalid: int = 0
     elapsed_seconds: float = 0.0
+    stop_reason: str | None = None
+    last_failure: str | None = None
+    _started_at: float | None = field(default=None, repr=False)
+
+    def diagnostics(self):
+        result = asdict(self)
+        started = result.pop("_started_at")
+        if started is not None:
+            result["elapsed_seconds"] = max(0, monotonic() - started)
+        return result
 
 
-def run_budget_seconds(config: StageConfig,requested: float,now: datetime) -> float:
-    if config.mode==SourceMode.PROVIDER:
-        return min(requested,max(0,(config.manifest.session.ends_at-now).total_seconds()))
+def run_budget_seconds(config: StageConfig, requested: float, now: datetime) -> float:
+    if config.mode == SourceMode.PROVIDER:
+        return min(requested, max(0, (config.manifest.session.ends_at - now).total_seconds()))
     return requested
 
 
-async def run_stage(config: StageConfig,source_factory,consume,on_gap,report: StageReport,
-                    *,max_retries=3,max_seconds=21600,sleep=asyncio.sleep):
-    if report.status!="idle" or not 0<=max_retries<=5 or not 0<max_seconds<=21600:
+async def run_stage(config: StageConfig, source_factory, consume, on_gap, report: StageReport,
+                    *, max_retries=3, max_seconds=21600, sleep=asyncio.sleep):
+    if report.status != "idle" or not 0 <= max_retries <= 5 or not 0 < max_seconds <= 21600:
         raise ValueError("Invalid stage run configuration")
-    start=monotonic()
+    report._started_at = monotonic()
     try:
         config.require()
-        budget=run_budget_seconds(config,max_seconds,datetime.now(timezone.utc))
-        if budget<=0:
-            report.status="stopped"
+        budget = run_budget_seconds(config, max_seconds, datetime.now(timezone.utc))
+        if budget <= 0:
+            report.status = "stopped"
+            report.stop_reason = "session_ended"
             return
         async with asyncio.timeout(budget):
             while True:
-                report.attempts+=1
-                report.status="connecting"
-                stream=source_factory()
+                report.attempts += 1
+                report.status = "connecting"
+                stream = None
                 try:
+                    stream = source_factory()
                     async for packet in stream:
-                        report.status="streaming"
-                        report.received+=1
+                        report.status = "streaming"
+                        report.received += 1
                         try:
                             consume(packet)
-                        except (ValueError,KeyError,TypeError,OverflowError):
-                            report.invalid+=1
-                    report.status="completed" if config.mode==SourceMode.FIXTURE else "stopped"
+                        except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+                            report.invalid += 1
+                    report.status = "completed" if config.mode == SourceMode.FIXTURE else "stopped"
+                    report.stop_reason = "source_exhausted"
                     return
                 except TransportInterrupted:
-                    # Reconnect cannot backfill missing packets. Explicitly reset current
-                    # displays and increment a discontinuity marker even if retry fails.
-                    report.gap_count+=1
+                    # A reconnect does not backfill lost packets. Clear current
+                    # observations even when the retry budget has been exhausted.
+                    report.last_failure = "transport_interrupted"
+                    report.gap_count += 1
                     on_gap()
-                    if report.retries>=max_retries:
-                        report.status="failed"
+                    if report.retries >= max_retries:
+                        report.status = "failed"
+                        report.stop_reason = "retry_budget_exhausted"
                         return
-                    report.retries+=1
-                    report.status="retrying"
+                    report.retries += 1
+                    report.status = "retrying"
                 finally:
-                    await stream.aclose()
-                await sleep(min(15,2**(report.retries-1)))
+                    if stream is not None:
+                        await stream.aclose()
+                await sleep(min(15, 2 ** (report.retries - 1)))
                 config.require()
+    except TransportRejected:
+        report.status = "failed"
+        report.last_failure = report.stop_reason = "transport_rejected"
     except TimeoutError:
-        report.status="stopped"
+        report.status = "stopped"
+        report.stop_reason = "runtime_limit"
     except asyncio.CancelledError:
-        report.status="stopped"
+        report.status = "stopped"
+        report.stop_reason = "operator_cancelled"
         raise
     except Exception:
-        # Neither provider payload nor exception, token, URL or authorization
-        # reference appears in logs/API; the operator sees a generic failure.
-        report.status="failed"
+        # Never surface exception details, credentials, payloads or approval references.
+        report.status = "failed"
+        report.last_failure = report.stop_reason = "unexpected_failure"
     finally:
-        report.elapsed_seconds=max(0,monotonic()-start)
+        report.elapsed_seconds = max(0, monotonic() - report._started_at)
+        report._started_at = None
