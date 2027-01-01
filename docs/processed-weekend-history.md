@@ -1,5 +1,8 @@
 # Private historical weekend history
 
+For multi-directory CSV and selected processed JSON batches, see the
+[private historical batch importer](historical-batch-import.md).
+
 See the [imported coverage inventory](historical-import-coverage.md) for
 season/event/session filters and exact counts across stored imports.
 
