@@ -8,3 +8,5 @@
 .stage .live-panel td {font-size:.8rem}
 @media(max-width:900px){.stage-grid {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stage #traces {height:440px}.stage #positions {height:230px}.stage .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.viewer-note{padding:.65rem .8rem;background:#302318;color:#ffdaa5;border:1px solid #896234;border-radius:.4rem;margin:0 0 1rem;font-size:.88rem}

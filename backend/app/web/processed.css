@@ -21,3 +21,16 @@
 .processed-table td,.processed-table th{padding:.6rem;border-bottom:1px solid #344c63;text-align:left}
 .processed-note p{margin:0}
 @media(max-width:850px){.processed-workspace{grid-template-columns:minmax(0,1fr)}}
+.processed-plot-wrap{position:relative}
+#processed-marker{position:absolute;pointer-events:none;top:16px;bottom:40px;width:1px;background:#e2e8f0;box-shadow:0 0 5px #a9dbff}
+.inspection{border:1px solid #344c63;padding:.85rem;border-radius:.35rem;margin:1rem 0;background:#0b1520}
+.inspection-heading,.inspection-actions{display:flex;justify-content:space-between;gap:.7rem;align-items:center;flex-wrap:wrap}
+.inspection-heading h3{margin:0}
+#processed-time{font-variant-numeric:tabular-nums;color:#a0edff}
+#processed-cursor{accent-color:#ff963f;padding:0;background:transparent;border:none;cursor:pointer}
+.inspection-actions{justify-content:flex-start;margin:.6rem 0}
+.inspection-actions label{flex:0 1 7rem;margin:0}
+#processed-inspection td:first-child{font-weight:600}
+#processed-inspection tr:first-child td:first-child{color:#ffb77b}
+#processed-inspection tr:nth-child(2) td:first-child{color:#9ceaff}
+#processed-scope-status:empty{display:none}

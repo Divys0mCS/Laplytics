@@ -1,5 +1,5 @@
 """Transactional private processed-trace access, isolated from raw observations."""
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database.models.processed_lap import ProcessedLapModel
@@ -54,6 +54,23 @@ def save_laps(db: Session, items):
     return outcomes
 
 
+def session_catalog(db, season=None, limit=40, offset=0):
+    """Metadata only: scope inventory without loading any sample arrays."""
+    columns = [getattr(ProcessedLapModel, field) for field in SCOPE_FIELDS]
+    stmt = select(*columns, func.count().label("lap_count"),
+                  func.count(func.distinct(ProcessedLapModel.driver_code)).label("driver_count"))
+    if season is not None:
+        stmt = stmt.where(ProcessedLapModel.season == season)
+    rows = db.execute(stmt.group_by(*columns).order_by(
+        ProcessedLapModel.season.desc(), ProcessedLapModel.event,
+        ProcessedLapModel.provider_session_key, ProcessedLapModel.session,
+        ProcessedLapModel.provider_meeting_key, ProcessedLapModel.provider_circuit_key
+    ).limit(limit+1).offset(offset)).mappings().all()
+    return {"classification":CLASSIFICATION, "source":SOURCE, "raw_telemetry_available":False,
+            "sessions":[dict(row) for row in rows[:limit]],
+            "next_offset":offset+limit if len(rows)>limit and offset+limit<=10000 else None}
+
+
 def catalog(db, season=None, provider_session_key=None, limit=40, offset=0):
     stmt = select(ProcessedLapModel.id, ProcessedLapModel.summary)
     if season is not None:
@@ -65,7 +82,7 @@ def catalog(db, season=None, provider_session_key=None, limit=40, offset=0):
         .limit(limit+1).offset(offset)).all()
     return {"classification":CLASSIFICATION,"source":SOURCE,"raw_telemetry_available":False,
             "laps":[r.summary | {"id":r.id} for r in rows[:limit]],
-            "next_offset":offset+limit if len(rows)>limit else None}
+            "next_offset":offset+limit if len(rows)>limit and offset+limit<=10000 else None}
 
 
 def compare(db, primary_id, reference_id=None):

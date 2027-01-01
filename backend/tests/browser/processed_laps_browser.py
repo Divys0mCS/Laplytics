@@ -1,5 +1,6 @@
 """Local browser acceptance with generated files and an isolated SQLite store."""
 import asyncio
+import os
 import socket
 import tempfile
 from pathlib import Path
@@ -46,20 +47,36 @@ async def run():
                     raise RuntimeError("Server stopped")
                 await asyncio.sleep(.01)
             async with async_playwright() as p:
-                browser=await p.chromium.launch(headless=True)
+                options={"headless":True}
+                if os.environ.get("REPLAY_TEST_CHROMIUM"):
+                    options["executable_path"]=os.environ["REPLAY_TEST_CHROMIUM"]
+                browser=await p.chromium.launch(**options)
                 try:
                     page=await browser.new_page(viewport={"width":1440,"height":900})
                     errors=[]
                     page.on("pageerror",lambda error:errors.append(str(error)))
                     await page.goto(base+"/overview.html")
                     await page.locator(".workspace-card[href='/processed.html']").click()
+                    await expect(page.locator("#processed-scope")).to_be_enabled()
+                    await page.locator("#processed-scope").select_option("100")
+                    await expect(page.locator("#processed-session-key")).to_have_value("100")
                     await expect(page.locator("#processed-primary")).to_be_enabled()
+                    await page.locator("#processed-driver-filter").fill("AAA L1")
                     await page.locator("#processed-primary").select_option(str(a["id"]))
                     await expect(page.locator("#processed-rows tr")).to_have_count(1)
                     await page.locator("#processed-reference").select_option(str(b["id"]))
                     await expect(page.locator("#processed-rows tr")).to_have_count(2)
                     await expect(page.locator("#processed-legend")).to_contain_text("AAA L1")
                     await expect(page.locator("#processed-legend")).to_contain_text("BBB L2")
+                    await expect(page.locator("#processed-inspection tr").first).to_contain_text("120")
+                    await page.locator("#processed-cursor").evaluate("(el)=>{el.value='1';el.dispatchEvent(new Event('input'));}")
+                    await expect(page.locator("#processed-inspection tr").first.locator("td").nth(2)).to_have_text("—")
+                    await page.locator("#processed-reset").click()
+                    await expect(page.locator("#processed-time")).to_have_text("-0.100 s")
+                    await page.locator("#processed-play-speed").select_option("10")
+                    await page.locator("#processed-play").click()
+                    await expect(page.locator("#processed-time")).to_have_text("2.000 s")
+                    await expect(page.locator("#processed-play")).to_have_text("Play samples")
                     await page.locator("#processed-channel").select_option("brake_active")
                     await expect(page.locator("#processed-analysis-status")).to_contain_text("Brake state")
                     assert await page.locator("#processed-chart").evaluate("""c => {

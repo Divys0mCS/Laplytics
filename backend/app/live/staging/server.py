@@ -13,7 +13,7 @@ from app.live.staging.operational import operational_status
 from app.live.staging.state import StageState
 
 APP_DIR=Path(__file__).resolve().parents[2]
-LOCAL_FILES={"stage.js":"stage.js","stage.css":"stage.css","index.html":"index.html"}
+LOCAL_FILES={"stage.js":"stage.js","stage.css":"stage.css","index.html":"index.html","viewer-state.mjs":"viewer-state.mjs"}
 SHARED_FILES={"style.css","live.css","live-charts.mjs","live-map.mjs","trace-tools.mjs"}
 
 

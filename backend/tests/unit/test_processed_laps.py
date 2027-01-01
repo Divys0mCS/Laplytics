@@ -135,8 +135,19 @@ def test_catalog_compare_and_production_gate(tmp_path,store,monkeypatch):
     url="/api/v1/processed-traces"
     with TestClient(app) as client:
         assert client.get(url+"/laps").status_code==404
+        assert client.get(url+"/sessions").status_code==404
         assert client.get(url+"/compare",params={"primary_id":a["id"]}).status_code==404
         monkeypatch.setattr(settings,"enable_private_weekend_history",True)
+        scopes=client.get(url+"/sessions",params={"limit":1})
+        assert scopes.status_code==200 and scopes.headers["Cache-Control"]=="no-store"
+        page_scopes=scopes.json()
+        assert page_scopes["next_offset"]==1 and page_scopes["sessions"][0]["season"]==2026
+        assert "samples" not in page_scopes["sessions"][0]
+        a_scope=client.get(url+"/sessions",params={"season":2025}).json()["sessions"][0]
+        assert a_scope["provider_session_key"]==100 and a_scope["lap_count"]==2 and a_scope["driver_count"]==2
+        assert client.get(url+"/sessions",params={"offset":1}).json()["sessions"][0]==a_scope
+        assert client.get(url+"/sessions",params={"season":2024}).json()["sessions"]==[]
+        assert client.get(url+"/sessions",params={"limit":101}).status_code==422
         response=client.get(url+"/laps",params={"season":2025,"provider_session_key":100,"limit":1})
         assert response.status_code==200 and response.headers["Cache-Control"]=="no-store"
         page=response.json()
@@ -156,6 +167,7 @@ def test_catalog_compare_and_production_gate(tmp_path,store,monkeypatch):
         assert "/processed.html" in client.get("/overview.html").text
         monkeypatch.setattr(settings,"environment","production")
         assert client.get(url+"/laps").status_code==404
+        assert client.get(url+"/sessions").status_code==404
 
 
 def test_cli_dry_run_no_database_and_no_secrets(tmp_path,capsys,monkeypatch):

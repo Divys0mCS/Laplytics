@@ -9,7 +9,8 @@
 <body class="live-page stage">
 <header><div class="brand"><strong>Lap<span>lytics</span></strong></div><span>PRIVATE OPERATOR STAGE</span></header>
 <main>
-<div class="live-heading"><div><h1 id="stage-title">Private telemetry</h1><p id="source">Checking local source…</p></div><div class="live-actions"><span id="connection-state" role="status">Connecting</span><button id="reconnect" type="button">Reconnect viewer</button></div></div>
+<div class="live-heading"><div><h1 id="stage-title">Private telemetry</h1><p id="source">Checking local source…</p></div><div class="live-actions"><span id="connection-state" role="status">Connecting</span><button id="freeze-view" type="button" disabled>Pause display</button><button id="reconnect" type="button">Reconnect viewer</button></div></div>
+<p id="viewer-note" class="viewer-note" role="status" hidden></p>
 <div class="live-session"><div><span>Session</span><strong id="session">—</strong></div><div><span>Source state</span><strong id="state">—</strong></div><div><span>Reports accepted</span><strong id="accepted">—</strong></div><div><span>Stream discontinuities</span><strong id="gaps">—</strong></div></div>
 <div class="stage-grid">
 <section class="live-panel"><h2>Reported timing &amp; position</h2><p id="timing-note" class="panel-note">No inferred timing gaps or unverified race rankings.</p><div class="live-table-wrap"><table><thead><tr><th>Pos</th><th>Driver</th><th>Lap report</th><th>Duration</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody id="drivers"></tbody></table></div></section>
