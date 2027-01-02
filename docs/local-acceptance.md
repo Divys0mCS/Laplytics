@@ -1,4 +1,4 @@
-# Local full acceptance — P22/P23/P24.1
+# Local full acceptance — P22–P27
 
 Use a checkout containing P21.4, P22, P23 and P24.1. From the repository root
 in Windows PowerShell (Python 3.14 and Node.js 22 as in CI):
@@ -16,10 +16,10 @@ cd backend
 ```
 
 The default command runs full pytest collection (destructive integration
-tests skipped), Node frontend tests, and eight loopback browser exercises:
+tests skipped), Node frontend tests, and nine loopback browser exercises:
 synthetic live, compressed SignalR fixture, private stage, single archive,
-chunked archive, weekend history, processed traces, and the shared pit-wall
-theme. P22 OAuth, reconnect, buffer and adapter tests are included in pytest. No real credentials are
+chunked archive, weekend history, processed traces, mixed historical batch import-to-browser, and the shared pit-wall
+theme. P25–P27 historical round-trip, fictional adapter parity and multi-viewer loopback streaming checks are included in pytest. P22 OAuth, reconnect, buffer and adapter tests are included in pytest. No real credentials are
 needed, and the runner strips provider environment secrets. A failed test
 returns a nonzero exit status. `--no-browser` explicitly skips browser tests
 and is not full browser acceptance.

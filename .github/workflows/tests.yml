@@ -180,6 +180,11 @@ jobs:
           cd backend
           PYTHONPATH=. python tests/browser/processed_laps_browser.py
 
+      - name: Run mixed historical import-to-browser acceptance (fictional input only)
+        run: |
+          cd backend
+          PYTHONPATH=. python tests/browser/private_history_batch_browser.py --fixture
+
       - name: Run shared pit-wall theme Chromium acceptance (offline only)
         env:
           BROWSER_EVIDENCE_DIR: browser-evidence/pitwall-theme

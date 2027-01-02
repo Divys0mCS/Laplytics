@@ -51,8 +51,8 @@ def main(argv=None):
             # Browser scripts use SQLite/fictional in-process sources; reset
             # opt-in flags are never passed to the acceptance browsers.
             local={"RUN_INTEGRATION_TESTS":"false","ALLOW_TEST_DB_RESET":"false"}
-            def browser(name,filename,**extra):
-                run(name,[sys.executable,str(BROWSER/filename)],extra=local|extra)
+            def browser(name,filename,*arguments,**extra):
+                run(name,[sys.executable,str(BROWSER/filename),*arguments],extra=local|extra)
             browser("Public synthetic dashboard","live_dashboard_browser.py",
                     BROWSER_EVIDENCE_DIR="browser-evidence/live")
             browser("Compressed synthetic dashboard","live_dashboard_browser.py",
@@ -63,6 +63,7 @@ def main(argv=None):
             browser("Chunked replay (P21.4+)","staging_replay_browser.py",REPLAY_TEST_CHUNKED="true")
             browser("Weekend history","weekend_history_browser.py")
             browser("Processed telemetry workspace (P23)","processed_laps_browser.py")
+            browser("Private historical batch (P25 fixture)","private_history_batch_browser.py","--fixture")
             browser("Pit-wall UI (P24)","pitwall_theme_browser.py")
     except (subprocess.CalledProcessError,OSError):
         return 1
