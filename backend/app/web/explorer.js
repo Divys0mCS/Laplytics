@@ -1,8 +1,10 @@
+import { createCarViewer } from "./car-viewer.mjs";
 import { createSampleInspector } from "./telemetry-hud.mjs";
 import { setupHistoryPicker } from "./history-picker.mjs";
 import { driverTag, channels, channelValue, matchesLap, seriesSegments, telemetryCsv } from "./trace-tools.mjs";
 import { deltaCsv, lapDelta, timingRows } from "./lap-delta.mjs";
 
+const carViewer = createCarViewer(document.querySelector("[data-car-viewer]"));
 const sampleInspector = createSampleInspector();
 const primary = document.querySelector("#primary");
 const comparison = document.querySelector("#comparison");
@@ -141,6 +143,8 @@ async function loadSelection() {
   chart.hidden = true;
   traces = [];
   sampleInspector.setTrace(null);
+  const lap = options.get(primary.value);
+  carViewer.setIdentity({driver:lap?.driver,team:lap?.team,teamColour:lap?.team_colour});
   status.textContent = "Loading telemetry…";
   deltaChart.hidden = true;
   coveragePanel.hidden = true;

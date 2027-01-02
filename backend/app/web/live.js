@@ -1,3 +1,4 @@
+import {createCarViewer} from "./car-viewer.mjs";
 import {renderHud} from "./telemetry-hud.mjs";
 import {validatedCircuit,drawCircuit,mapMarkers} from "./live-map.mjs";
 import {drawCharts} from "./live-charts.mjs";
@@ -7,6 +8,7 @@ import {LiveConnection} from "./live-connection.mjs";
 import {LiveState} from "./live-state.mjs";
 
 const $ = id => document.getElementById(id);
+const carViewer = createCarViewer(document.querySelector("[data-car-viewer]"));
 const SESSION_KEY = 42;
 const state = new LiveState(SESSION_KEY);
 let circuit = null;
@@ -66,6 +68,8 @@ function render() {
     });
     if(focused?.classList.contains("driver-button")&&focused.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
   }
+  const driver=drivers.find(d=>d.driver_number===selected);
+  carViewer.setIdentity({driver:driver ? driver.name+" #"+driver.driver_number : "",team:driver?.team_name,teamColour:driver?.team_colour});
   const observation = state.get(selected,"car_data"), car = observation?.channels;
   renderHud("metric",car);
   const timing=state.get(selected,"timing")?.channels;
