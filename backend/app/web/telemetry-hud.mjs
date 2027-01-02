@@ -9,7 +9,7 @@ export function hudValues(sample) {
     throttle:display(throttle), throttleLevel:throttle,
     brake:brake !== null ? display(brake) : binary === null ? "—" : binary ? "ON" : "OFF",
     brakeUnit:brake !== null ? "%" : binary !== null ? "binary state" : "recorded state",
-    brakeLevel:brake};
+    brakeLevel:brake, brakeState:binary};
 }
 export function renderHud(prefix, sample) {
   const values = hudValues(sample);
@@ -19,6 +19,9 @@ export function renderHud(prefix, sample) {
   }
   const unit=document.getElementById(prefix+"-brake-unit");
   unit.textContent=prefix==="metric" && values.brakeLevel===null ? "binary state" : values.brakeUnit;
+  const state=document.getElementById(prefix+"-brake-state");
+  state.hidden=values.brakeState===null||values.brakeLevel!==null;
+  if(!state.hidden)state.dataset.active=String(values.brakeState);
   for (const key of ["throttle","brake"]) {
     const meter=document.getElementById(prefix+"-"+key+"-level"), level=values[key+"Level"];
     meter.hidden=level===null;

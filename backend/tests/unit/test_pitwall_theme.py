@@ -121,6 +121,7 @@ def test_demo_database_supports_parallel_lap_reads(monkeypatch):
                                    base_url="http://test") as client:
                 listing = await client.get("/api/v1/telemetry/laps?limit=100")
                 assert listing.status_code == 200
+                assert all(item["team"] for item in listing.json())
                 ids = [item["lap_id"] for item in listing.json()]
                 assert len(ids) == 2
                 for _ in range(16):

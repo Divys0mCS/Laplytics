@@ -43,3 +43,5 @@
 }
 @media(max-width:390px) { .hud-grid .metric { padding:.45rem; } }
 @media(prefers-reduced-motion:reduce) { .car-viewer * { animation:none!important; transition:none!important; } }
+.brake-state-indicator { display:block; height:.5rem; width:2rem; border-radius:2px; border:1px solid var(--pit-control-line); background:var(--pit-input); }
+.brake-state-indicator[data-active="true"] { background:var(--pit-brake); border-color:var(--pit-brake); }

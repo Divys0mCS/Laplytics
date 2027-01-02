@@ -20,7 +20,7 @@ export function createCarViewer(element){
     buttons=[...element.querySelectorAll("button")];
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   let desired=resolveCar(), signature="", failed=false, starting=false, visible=false, active=false, renderer, scene, camera, THREE, geometry, shown, shownKey, paint=[], frame=0, generation=0, yaw=0, targetYaw=0, targetColour, transitionStart=0, disposed=false;
-  const models=new Map();
+  const models=new Map(), variants=new Map();
   const setStatus=(text,interactive=false)=>{status.textContent=text;buttons.forEach(b=>b.disabled=!interactive);};
   const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;};
   const showFallback=(message)=>{stop();failed=true;active=false;canvas.hidden=true;picture.hidden=false;fallback(picture,desired.colour);setStatus(message);};
@@ -43,8 +43,8 @@ export function createCarViewer(element){
     const stage=canvas.parentElement, w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
     renderer.setSize(w,h,false);camera.aspect=w/h;
-    const distance= Math.max(8.8,8.8/camera.aspect);
-    camera.position.set(6,4.8,8).normalize().multiplyScalar(distance);
+    const distance= Math.max(7.5,8.5/camera.aspect);
+    camera.position.set(8,5.6,5.5).normalize().multiplyScalar(distance);
     camera.lookAt(0,0,0);camera.updateProjectionMatrix();schedule();
   }
   async function model(spec){
@@ -72,13 +72,18 @@ export function createCarViewer(element){
     const key=JSON.stringify([spec.path,spec.rotationY,spec.paintMaterialNames]);
     if(shown&&shownKey===key){targetColour=new THREE.Color(desired.colour);change();return;}
     setStatus("Illustrative car · Loading model");
+    const getVariant=(variantKey,variantSpec)=>{
+      if(!variants.has(variantKey))variants.set(variantKey,model(variantSpec));
+      return variants.get(variantKey);
+    };
     let item, usedFallback=false;
-    try{item=await model(spec);}catch{item=await model({...spec,path:null});usedFallback=true;}
+    try{item=await getVariant(key,spec);}catch{item=await getVariant("placeholder",{...spec,path:null});usedFallback=true;}
     if(ticket!==generation||disposed||!active){return;}
     if(shown)scene.remove(shown);
     shown=item.root;shownKey=key;paint=item.materials;
     targetColour=new THREE.Color(desired.colour);for(const m of paint)m.color.copy(targetColour);
     scene.add(shown);shown.rotation.y=yaw;
+    canvas.hidden=false;picture.hidden=true;resize();
     setStatus(usedFallback?"Model unavailable · Original 3D placeholder":spec.path?"Illustrative 3D car":"Original 3D placeholder",true);
     schedule();
   }
@@ -95,7 +100,7 @@ export function createCarViewer(element){
       const key=new THREE.DirectionalLight(0xfff6e8,3.1);key.position.set(4,7,5);scene.add(key);
       const rim=new THREE.DirectionalLight(0x8cbfff,2.2);rim.position.set(-5,3,-4);scene.add(rim);
       camera=new THREE.PerspectiveCamera(42,1,.1,100);
-      active=true;canvas.hidden=false;picture.hidden=true;resize();await useModel();
+      active=true;resize();await useModel();
     }catch{showFallback("Illustrative car · Static view (3D unavailable)");}
   }
   for(const button of buttons)button.addEventListener("click",()=>{targetYaw=button.hasAttribute("data-car-reset")?0:targetYaw+Number(button.dataset.carTurn)*Math.PI/6;change();});
