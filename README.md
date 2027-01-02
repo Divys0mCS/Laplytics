@@ -255,3 +255,12 @@ navigation, and the existing telemetry/control logic. See the
 [pit-wall UI guide](docs/pitwall-ui.md) for scope and testing. The historical and live-replay pages add a central unbranded 3D car,
 recorded-sample or live-observation HUD, and session-aware illustrative team colours.
 Three.js is pinned and served locally; no CDN or licensed model is required.
+
+### P25–P28 — Telemetry-first release checkpoints
+
+See [offline release readiness](docs/offline-release-readiness.md) for
+private historical import-to-dashboard checks, fictional provider parity,
+multi-viewer WebSocket recovery and the full local acceptance workflow.
+Real-time provider authorization and deployed-host validation remain
+external release gates. ML stays deferred until authorized training data
+is available; the public deployment settings and existing UI are unchanged.
