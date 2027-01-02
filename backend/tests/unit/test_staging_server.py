@@ -17,6 +17,9 @@ def test_local_stage_scope_and_demo_report():
     app=create_stage_app(config,lambda:demo_packets(source),interval=.1)
     with TestClient(app,base_url=BASE,client=("127.0.0.1",40000)) as client:
         assert client.get("/").status_code==200
+        logo=client.get("/assets/laplytics-logo.webp")
+        assert logo.status_code==200 and logo.headers["content-type"]=="image/webp"
+        assert logo.content[:4]==b"RIFF" and logo.content[8:12]==b"WEBP"
         assert client.get("/api/stage/manifest").headers["cache-control"]=="no-store"
         assert client.get("/api/stage/manifest",headers={"host":"evil.example"}).status_code==403
         assert client.get("/api/stage/manifest",headers={"origin":"https://evil.example"}).status_code==403

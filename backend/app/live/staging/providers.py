@@ -1,7 +1,7 @@
 """Pluggable private ingestion: all adapters meet the same stage consumer.
 
-No SignalR network connection, discovery, persistence or
-public broadcasting is implemented here. The OpenF1 WSS transport is only
+The SignalR fixture provider remains offline; the optional real transport
+is isolated in signalr_live. The OpenF1 WSS transport is only
 constructed for an explicitly authorized StageConfig; tests inject mocks.
 """
 import asyncio
@@ -67,6 +67,17 @@ class OpenF1Provider(PacketProvider):
         super().__init__(config,self.transport.packets)
 
 
+def signalr_frames(envelope, manifest):
+    """Shared all-or-nothing adapter path for fictional and authorized envelopes."""
+    events = decode_message(envelope, manifest)
+    frames = tuple(normalized_frame(Packet("v1/" + event.topic,
+        json.dumps(event.payload, allow_nan=False, separators=(",", ":")).encode(),
+        event.received_at), manifest) for event in events)
+    if any(frame.value is None for frame in frames):
+        raise ValueError("Invalid decoded observation")
+    return frames
+
+
 class AuthorizedSignalRProvider:
     """Offline injected fixture stream only; direct upstream access disabled."""
     def __init__(self, config: StageConfig, source: Callable[[], AsyncIterator[SignalREnvelope]]):
@@ -81,14 +92,7 @@ class AuthorizedSignalRProvider:
         try:
             async for envelope in stream:
                 try:
-                    events=decode_message(envelope,self.config.manifest)
-                    frames=tuple(normalized_frame(Packet("v1/"+event.topic,
-                        json.dumps(event.payload,allow_nan=False,separators=(",",":")).encode(),
-                        event.received_at),self.config.manifest) for event in events)
-                    # Reject entire compressed message if any inner record fails
-                    # canonical validation; never publish partial corrupt groups.
-                    if any(frame.value is None for frame in frames):
-                        raise ValueError("Invalid decoded observation")
+                    frames = signalr_frames(envelope, self.config.manifest)
                 except (ValueError,KeyError,TypeError,OverflowError,RecursionError,AttributeError):
                     yield NormalizedFrame(self.config.manifest,None)
                     continue

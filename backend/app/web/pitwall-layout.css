@@ -45,3 +45,157 @@
 @media(prefers-reduced-motion:reduce) { .car-viewer * { animation:none!important; transition:none!important; } }
 .brake-state-indicator { display:block; height:.5rem; width:2rem; border-radius:2px; border:1px solid var(--pit-control-line); background:var(--pit-input); }
 .brake-state-indicator[data-active="true"] { background:var(--pit-brake); border-color:var(--pit-brake); }
+
+/* A studio stage built around the supplied GLB rather than a car illustration. */
+.car-panel, .telemetry-panel {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 0%,rgba(111,174,237,.13),transparent 65%),var(--glass-layer);
+  border-color: rgba(185,222,255,.22);
+}
+.car-viewer { display: grid; gap: .55rem; }
+.car-identity {
+  color: #cbd9ed;
+  border: 0;
+  border-left: 2px solid var(--car-livery);
+  background: rgba(190,220,255,.04);
+  border-radius: 0 10px 10px 0;
+  margin: .15rem 0 .2rem;
+  padding: .5rem .7rem;
+  font-size: .83rem;
+}
+.car-stage {
+  height: clamp(250px, 27vw, 380px);
+  isolation: isolate;
+  border-radius: 20px;
+  border: 1px solid rgba(205,232,255,.19);
+  background:
+    radial-gradient(ellipse at 50% 35%,rgba(122,184,248,.22),transparent 57%),
+    radial-gradient(ellipse at 88% 12%,rgba(157,147,236,.11),transparent 50%),
+    linear-gradient(150deg,#16253c,#0a1425 65%,#091220);
+  box-shadow: inset 0 1px 1px rgba(229,242,255,.24),inset 0 -16px 45px rgba(1,8,19,.35);
+}
+.car-stage::before {
+  background: linear-gradient(155deg,rgba(234,246,255,.075),transparent 28%);
+  opacity: .9;
+}
+.car-stage::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg,transparent,rgba(216,243,255,.52),transparent);
+}
+.car-plinth {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 79%;
+  height: 22%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse,rgba(44,96,139,.03) 25%,rgba(147,208,253,.11) 67%,rgba(198,233,255,.14) 69%,transparent 72%);
+  box-shadow: 0 14px 38px rgba(1,7,17,.30);
+  pointer-events: none;
+}
+.car-stage canvas, .car-stage img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  background: transparent; object-fit: contain;
+  border: 0; border-radius: 0;
+}
+.car-stage canvas { cursor: grab; touch-action: pan-y; }
+.car-stage[data-dragging="true"] canvas { cursor: grabbing; }
+.car-studio-label {
+  position:absolute;top:1rem;left:1rem;
+  display:grid;gap:.17rem;z-index:2;pointer-events:none;
+  color:#f1f6ff;
+  text-shadow:0 2px 14px #0008;
+}
+.car-studio-label span { font-size:1.6rem; font-weight:700; letter-spacing:-.05em; }
+.car-studio-label small { font-size:.75rem; color:#b3c6dc; }
+.car-empty {position:absolute;inset:0;display:grid;place-content:center;color:#c4d6ed;text-align:center;padding:2rem;font-size:.92rem}
+.car-toolbar { gap: .65rem; padding: .15rem 0 .35rem; min-height: 2.8rem; }
+.car-toolbar [data-car-status] { font-size: .78rem; overflow-wrap: anywhere; color: #b5c8e0; }
+.car-rotation {
+  flex-wrap:nowrap;
+  border:1px solid rgba(185,222,255,.15);
+  background:rgba(6,14,27,.40);
+  padding:.25rem;
+  border-radius: 999px;
+  gap:.18rem;
+}
+.car-rotation button {
+  min-width:2.35rem;min-height:2.15rem;padding:.35rem .65rem;
+  border:1px solid transparent;border-radius:999px;
+  background:rgba(203,232,255,.065);font-size:.8rem;
+}
+.car-rotation button[data-car-turn] {font-size:1.2rem;line-height:1}
+.car-viewer[data-model-state="unavailable"] .car-toolbar { min-height:0;padding:0 0 .45rem; }
+.car-viewer[data-model-state="unavailable"] .car-identity { margin-bottom:0; }
+.hud-grid { gap:.55rem;margin:.7rem 0; }
+.hud-grid .metric {
+  border-radius:14px;padding:.7rem;
+  border:1px solid rgba(171,210,255,.16);
+  background:linear-gradient(155deg,rgba(192,226,255,.085),rgba(148,189,240,.025)),rgba(9,20,35,.36);
+}
+.hud-grid .hud-speed { border-top-color:#7adfff80; }
+.hud-grid .hud-gear { border-top-color:#ffb27380; }
+.hud-grid .hud-rpm { border-top-color:#72bbed66; }
+.hud-grid .hud-throttle { border-top-color:#70e0a666; }
+.hud-grid .hud-brake { border-top-color:#f38da166; }
+.hud-grid .metric span { font-size:.76rem; }
+.hud-grid .metric strong { font-size:clamp(1.26rem,2.3vw,2rem);line-height:1.05;color:var(--pit-text); }
+.hud-grid .hud-speed strong {font-size:clamp(1.7rem,2.7vw,2.55rem);color:#d2f3ff;}
+.hud-grid .hud-gear strong {color:#ffb674;}
+.hud-grid .hud-throttle strong {color:#91ebbc;}
+.hud-grid .hud-brake strong {color:#ffa4b3;}
+.sample-inspector { border:1px solid rgba(171,210,255,.12); border-radius:14px;background:rgba(7,17,31,.28); padding:.6rem .8rem; }
+.stage-studio {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1rem;margin:.75rem 0;align-items:center;}
+.stage-studio .metrics-grid {grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;margin:0;}
+.stage-studio .metric:first-child {grid-column:1/-1;}
+.stage-studio .metric:first-child strong {font-size:2.6rem;color:#c5f0ff;}
+.stage-studio:has(.car-viewer[data-model-state="unavailable"]) {display:block;}
+.stage-studio:has(.car-viewer[data-model-state="unavailable"]) .metrics-grid {grid-template-columns:repeat(5,minmax(0,1fr));margin:.5rem 0;}
+.stage-studio:has(.car-viewer[data-model-state="unavailable"]) .metric:first-child {grid-column:auto;}
+@media(min-width:1200px) {
+  .car-panel .hud-grid {grid-template-columns:repeat(5,minmax(0,1fr));}
+  .car-panel .hud-grid .metric {grid-column:auto;}
+  .car-panel .hud-grid .metric strong {font-size:clamp(1.2rem,1.8vw,1.8rem);}
+  .car-panel .hud-grid .hud-speed strong {font-size:clamp(1.6rem,2.25vw,2.3rem);}
+}
+@media(max-width:1050px) {
+  .stage-studio {display:block;}
+  .stage-studio .metrics-grid {grid-template-columns:repeat(5,minmax(0,1fr));margin:.75rem 0;}
+  .stage-studio .metric:first-child {grid-column:auto;}
+}
+@media(max-width:900px) {
+  .car-stage {height:clamp(240px,45vw,350px);}
+}
+@media(max-width:570px) {
+  .car-stage {height:clamp(210px,62vw,300px);border-radius:15px;}
+  .car-studio-label {top:.75rem;left:.75rem;}
+  .car-studio-label span {font-size:1.2rem;}
+  .car-toolbar {gap:.35rem;min-height:0;}
+  .car-rotation button {min-height:2.5rem;}
+  .stage-studio .metrics-grid,.stage-studio:has(.car-viewer[data-model-state="unavailable"]) .metrics-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .stage-studio .metric:first-child {grid-column:1/-1;}
+}
+/* Keep the actual numbers and inspect control visible together with the
+   reference car at ordinary laptop resolutions. */
+@media (min-width: 1100px) {
+  .car-panel .car-stage { height: clamp(275px, 24vw, 328px); }
+  .sample-inspector { grid-template-columns: minmax(0,auto) minmax(80px,1fr) minmax(0,auto); align-items: center; gap:.7rem; }
+  .sample-inspector output { text-align:right; }
+}
+@media (min-width: 1280px) {
+  .live-page .live-workspace {
+    grid-template-columns: minmax(255px,.95fr) minmax(0,2.15fr) minmax(245px,.85fr);
+  }
+  .live-page .telemetry-panel .car-stage { height: clamp(245px,22vw,296px); }
+  .live-page .telemetry-panel .hud-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .live-page .telemetry-panel .hud-grid .metric { grid-column:auto; padding:.65rem; }
+  .live-page .telemetry-panel .hud-grid .metric strong { font-size: clamp(1.15rem,1.65vw,1.65rem); }
+  .live-page .telemetry-panel .hud-grid .hud-speed strong { font-size:clamp(1.5rem,2vw,2rem); }
+}

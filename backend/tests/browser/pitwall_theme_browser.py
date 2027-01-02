@@ -5,7 +5,8 @@ The existing detailed browser suites still exercise replay and private history.
 """
 import asyncio
 import os
-import re
+import base64
+import tempfile
 from pathlib import Path
 import socket
 
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 from uvicorn import Config, Server
 
 from app.config.settings import settings
+from app import ui_assets
 from app.database.dependencies import get_db
 from app.main import app
 from tests.fixtures.pitwall_demo_db import pitwall_demo_engine
@@ -34,6 +36,7 @@ async def run():
     settings.enable_public_openf1 = False
     settings.enable_live_fixture = False
     settings.enable_private_weekend_history = False
+    settings.enable_private_car_model = False
     with pitwall_demo_engine() as engine:
         await run_browser(engine)
 
@@ -82,6 +85,9 @@ async def run_browser(engine):
                         await page.set_viewport_size({"width": 1440, "height": 900})
                         await page.emulate_media(reduced_motion="no-preference")
                         await page.goto(base + path)
+                        logo = page.locator(".brand-emblem img")
+                        await expect(logo).to_be_visible()
+                        await expect(logo).to_have_js_property("naturalWidth", 1024)
                         if status is None:
                             await expect(page.locator(selector)).to_be_visible()
                             await expect(page.locator("#primary")).to_be_enabled()
@@ -112,21 +118,25 @@ async def run_browser(engine):
                             await expect(page.locator("#primary")).to_have_value(reference)
                             await expect(page.locator("#legend span")).to_have_count(2)
                             await check_primary_sample()
-                            await expect(page.locator("[data-car-identity]")).to_contain_text("Team palette")
+                            await expect(page.locator("[data-car-identity]")).to_contain_text("Telemetry:")
                             await expect(page.locator("[data-car-status]")).to_have_text(
-                                re.compile(r"Original 3D placeholder|Static view"))
-                            if await page.locator("[data-car-canvas]").is_visible():
-                                await page.get_by_role("button", name="Rotate car right").click()
-                                await page.get_by_role("button", name="Reset view").click()
+                                "Private 3D reference not installed")
+                            await expect(page.locator(".car-stage")).to_be_hidden()
 
                         else:
                             await expect(page.locator(selector)).to_contain_text(status)
                         nav = page.locator('nav a[aria-current="page"]')
                         await expect(nav).to_have_attribute("href", path)
                         shadow = await nav.evaluate("node => getComputedStyle(node).boxShadow")
-                        assert "rgb(255, 150, 63)" in shadow and "inset" in shadow, shadow
+                        assert "inset" in shadow and shadow != "none", shadow
+                        assert await nav.evaluate("node => parseFloat(getComputedStyle(node).borderRadius)") >= 12
                         await expect(page.locator("html")).to_have_css("color", "rgb(241, 244, 247)")
-                        await expect(page.locator("section").first).to_have_css("background-color", "rgb(21, 25, 31)")
+                        panel = await page.locator("section").first.evaluate("""node => ({
+                            background: getComputedStyle(node).backgroundColor,
+                            blur: getComputedStyle(node).backdropFilter,
+                            radius: parseFloat(getComputedStyle(node).borderRadius)
+                        })""")
+                        assert "rgba(" in panel["background"] and "blur(" in panel["blur"] and panel["radius"] >= 17, panel
                         # Reload before keyboard check to restore natural tab order.
                         await page.reload()
                         await page.keyboard.press("Tab")
@@ -154,7 +164,8 @@ async def run_browser(engine):
                                 await page.screenshot(path=str(evidence / f"{name}-mobile.png"), full_page=True)
                         assert not errors, errors
                         assert not server_errors, server_errors
-                    # Force WebGL failure regardless of the CI machine's GPU.
+                    # Force WebGL failure with temporary unbranded fixture bytes;
+                    # CI never needs or distributes the supplied model itself.
                     await page.add_init_script("""(() => {
                         const original = HTMLCanvasElement.prototype.getContext;
                         HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -163,14 +174,24 @@ async def run_browser(engine):
                         };
                     })();""")
                     await page.set_viewport_size({"width": 1440, "height": 900})
-                    await page.goto(base + "/")
-                    await expect(page.locator("[data-car-status]")).to_contain_text("Static view")
-                    await expect(page.locator("[data-car-fallback]")).to_be_visible()
-                    await expect(page.locator("[data-car-canvas]")).to_be_hidden()
-                    await expect(page.get_by_role("button", name="Rotate car right")).to_be_disabled()
-                    assert await page.locator("[data-car-fallback]").evaluate(
-                        """c => c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0)""")
-                    await expect(page.locator("#chart")).to_be_visible()
+                    original_dir = ui_assets.PRIVATE_MODELS
+                    try:
+                        with tempfile.TemporaryDirectory() as private_dir:
+                            ui_assets.PRIVATE_MODELS = Path(private_dir)
+                            (Path(private_dir) / ui_assets.MODEL_NAME).write_bytes(b"test-only model; no WebGL attempted")
+                            (Path(private_dir) / ui_assets.POSTER_NAME).write_bytes(base64.b64decode(
+                                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jx9sAAAAASUVORK5CYII="))
+                            settings.enable_private_car_model = True
+                            await page.goto(base + "/")
+                            await expect(page.locator("[data-car-status]")).to_contain_text("Saved model preview")
+                            await expect(page.locator("[data-car-fallback]")).to_be_visible()
+                            await expect(page.locator("[data-car-canvas]")).to_be_hidden()
+                            await expect(page.locator(".car-rotation")).to_be_hidden()
+                            await page.wait_for_function("document.querySelector('[data-car-fallback]').naturalWidth > 0")
+                            await expect(page.locator("#chart")).to_be_visible()
+                    finally:
+                        ui_assets.PRIVATE_MODELS = original_dir
+                        settings.enable_private_car_model = False
                     assert not errors, errors
                     assert not server_errors, server_errors
                     assert not external, external
@@ -196,4 +217,4 @@ async def run_browser(engine):
 
 if __name__ == "__main__":
     asyncio.run(run())
-    print("P24 pit-wall acceptance passed (five local workspace pages, HUD and static fallback).")
+    print("Liquid-glass acceptance passed (five local workspace pages, HUD and private model fallback).")

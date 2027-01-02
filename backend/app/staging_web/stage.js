@@ -1,3 +1,4 @@
+import {createCarViewer} from "./car-viewer.mjs";
 import {drawCharts} from "./live-charts.mjs";
 import {canvasContext,DRIVER_COLORS} from "./live-map.mjs";
 import {ViewerState,TERMINAL_STATES,retryDelay,VIEWER_IDLE_MS} from "./viewer-state.mjs";
@@ -8,6 +9,7 @@ const ms=v=>Number.isFinite(v)?(v/1000).toFixed(3):"—";
 let socket=null,manifest=null,last=null,terminal=false;
 let retryTimer=null,idleTimer=null,retryCount=0,leaving=false;
 const viewer=new ViewerState();
+const carViewer = createCarViewer(document.querySelector("[data-car-viewer]"));
 function cancelTimers(){clearTimeout(retryTimer);clearTimeout(idleTimer);retryTimer=idleTimer=null;}
 function updateFreeze(){
   $("freeze-view").disabled=!viewer.latest||TERMINAL_STATES.has(viewer.latest.status);
@@ -30,6 +32,7 @@ function reconnectLater(){
 const fields=["speed","throttle","brake","gear","rpm","mean","peak","mean-throttle","brake-share","delta","samples"];
 function connection(label,kind){text("connection-state",label);$("connection-state").dataset.state=kind;}
 function clear(){
+  carViewer.setIdentity();
   last=null;for(const id of [...fields,"state","accepted","gaps","invalid","conflicts","stale","age","elapsed","attempts","retries","received","duplicates","stop-reason","operational"])text(id,"—");
   $("drivers").replaceChildren();text("freshness","No current viewer data");
   for(const id of ["traces","positions"])canvasContext($(id));
@@ -60,6 +63,7 @@ function render(data){
     return tr;
   }));
   const selected=rows.find(r=>r.driver.driver_number===data.selected_driver),car=selected?.car?.channels,a=data.analytics;
+  carViewer.setIdentity({driver:selected?.driver ? selected.driver.name+" #"+selected.driver.driver_number : "",team:selected?.driver?.team_name,teamColour:selected?.driver?.team_colour});
   text("speed",n(car?.speed_kph));text("throttle",n(car?.throttle_pct));text("gear",n(car?.gear));text("rpm",n(car?.rpm));
   text("brake",typeof car?.brake_active==="boolean"?(car.brake_active?"ON":"OFF"):"—");
   const ended=["completed","stopped","failed"].includes(data.status);
@@ -116,7 +120,7 @@ async function initialize(){
       text("receipt-label","Last local playback delivery");
     }else{
       text("stage-title","Live telemetry");
-      text("source",mode==="fixture"?(m.session.source==="fixture:soak-v1"?"Synthetic soak · not actual F1 data":"Synthetic replay · not actual F1 data"):"Authorized private OpenF1 stage · not for public redistribution");
+      text("source",mode==="fixture"?(m.session.source==="fixture:soak-v1"?"Synthetic soak · not actual F1 data":"Synthetic replay · not actual F1 data"):(m.session.source==="signalr:live-v1"?"Authorized private SignalR stage · not for public redistribution":"Authorized private OpenF1 stage · not for public redistribution"));
     }
     text("session",manifest.session.name);
     for(const id of ["driver","reference"]){

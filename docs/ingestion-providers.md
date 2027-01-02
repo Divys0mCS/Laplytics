@@ -28,7 +28,9 @@ separately exercised using a fake MQTT client. The SignalR implementation
 decompresses Base64/raw-DEFLATE or zlib `CarData.z` and `Position.z` records
 using the existing bounded decoder, rejects malformed or out-of-scope
 messages and does not invent lap or ordering reports. Direct SignalR
-network access is disabled (no endpoint, login, client or subscription).
+network access is disabled by default. The separate [optional local live
+transport](local-live-signalr.md) requires explicit private authorization,
+an active manifest, a provider bearer and `ENABLE_LOCAL_LIVE_SIGNALR=true`.
 Actual recorded authorized SignalR examples have not been supplied.
 
 ## Historical replay
@@ -94,4 +96,5 @@ Rejecting authentication/protocol errors is terminal. Reconnecting does not
 backfill missing packets. The private health/snapshot diagnostics expose
 bounded queue counts, overflow, idle timeouts and transport counts.
 Neither the public WebSocket contract nor the production historical API is
-changed; no persistence or ML has been added.
+changed; no ML has been added. Optional SignalR capture is isolated from the
+existing fixture and OpenF1 paths and requires separate retention approval.

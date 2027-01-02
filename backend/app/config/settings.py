@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     enable_public_openf1: bool = False
     enable_private_weekend_history: bool = False
     enable_live_fixture: bool = False
+    enable_private_car_model: bool = False
     live_ingestion_source: Literal["fixture", "signalr_fixture"] = "fixture"
     live_fixture_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     cors_origins: str = "http://localhost,http://127.0.0.1"
@@ -72,6 +73,8 @@ def validate_runtime_settings(config: Settings) -> None:
         raise ValueError("Production SECRET_KEY requires a separate strong random value")
     if config.live_ingestion_source != "fixture":
         raise ValueError("Production cannot enable the SignalR fixture adapter")
+    if config.enable_private_car_model:
+        raise ValueError("Production cannot enable the private car model")
     if config.debug or config.enable_live_fixture or config.enable_private_weekend_history or config.run_integration_tests or config.allow_test_db_reset:
         raise ValueError("Production cannot enable debug, synthetic live fixtures or integration reset flags")
     try:

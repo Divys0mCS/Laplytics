@@ -1,4 +1,8 @@
-# P24 — Carbon pit-wall dashboard
+# P24 — Pit-wall dashboard (original development notes)
+
+The later [liquid-glass workspace and private RB22 studio](liquid-glass-ui.md)
+replaces the original visual theme and removes the illustrative car from
+the dashboard. The notes below describe the P24 baseline.
 
 Laplytics retains its five static FastAPI pages, existing charts, APIs, and
 private-history gates. P24.1 introduced the shared carbon theme; P24.2
@@ -50,10 +54,10 @@ For an approved, self-contained, unbranded model:
    are rejected. Session hex colour takes priority over the illustrative
    editable team palette. Unknown teams are neutral; no driver roster is
    hardcoded.
-4. The supplied branded RB22 GLB is **not** included. The owner chose the
-   original placeholder for now. Its separate but textured paint and
-   dedicated decal meshes require a licence-cleared, unbranded replacement
-   before activating that model.
+4. The supplied branded RB22 GLB is **not** committed or bundled. The later
+   local-only studio integrates the privately installed supplied model without
+   recolouring or associating its fixed livery with selected telemetry. See
+   the [new setup guide](liquid-glass-ui.md).
 
 ## Run and inspect
 
@@ -72,10 +76,10 @@ Do not enable external providers or expose private history publicly.
 Select and swap historical laps; move the sample slider using arrow
 keys; compare values against the trace export. Connect replay and select
 another driver in the tower. Check no invented data appears while waiting.
-Rotate/reset the car, turn on system reduced motion, check 1440, 390 and
-320px widths, use Tab/Enter on the skip link. Without WebGL the original
-static illustration remains visible and rotation controls are disabled.
-The placeholder's colours are illustrative, not exact season liveries.
+With the optional private model enabled, rotate/reset the reference car;
+turn on system reduced motion, check 1440, 390 and 320px widths, use
+Tab/Enter on the skip link. Without WebGL the saved supplied-model preview
+is shown if installed; no procedural car is displayed.
 
 ## Automated acceptance
 

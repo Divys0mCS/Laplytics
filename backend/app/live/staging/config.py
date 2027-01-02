@@ -9,6 +9,7 @@ from app.live.discovery import SessionManifest
 from app.live.staging.oauth import OpenF1Credentials
 
 OPENF1_SOURCE = "openf1:live-v1"
+SIGNALR_SOURCE = "signalr:live-v1"
 REPLAY_SOURCE = "openf1:historical-v1"
 REPLAY_GRACE = timedelta(minutes=30)
 MAX_MANIFEST_BYTES = 256 * 1024
@@ -21,6 +22,7 @@ class StageConfig:
     policy: LiveAccessPolicy = field(default_factory=LiveAccessPolicy, repr=False)
     token: str = field(default="", repr=False)
     credentials: OpenF1Credentials | None = field(default=None,repr=False)
+    local_signalr_enabled: bool = False
 
     def require(self, *, now: datetime | None = None):
         self.policy.require(self.mode)
@@ -30,6 +32,14 @@ class StageConfig:
                 raise ValueError("Invalid synthetic stage scope")
         elif self.mode == SourceMode.PROVIDER:
             now = now or datetime.now(timezone.utc)
+            if source == SIGNALR_SOURCE:
+                if (self.local_signalr_enabled is not True or self.credentials is not None
+                    or not self.token or len(self.token) > 8192
+                    or any(not 33 <= ord(char) <= 126 for char in self.token)
+                    or now.utcoffset() is None
+                    or not self.manifest.session.starts_at <= now <= self.manifest.session.ends_at):
+                    raise ValueError("Enabled, authorized SignalR token and active explicit session required")
+                return
             if (source != OPENF1_SOURCE or not (self.token.strip() or self.credentials is not None)
                 or len(self.token)>8192 or (self.token and self.credentials is not None)
                 or (self.credentials is not None and not isinstance(self.credentials,OpenF1Credentials))
@@ -83,5 +93,31 @@ def replay_config(path: Path, *, confirm_private_authorization: bool, env=None,
         raise ValueError("Session manifest too large")
     manifest = SessionManifest.model_validate_json(raw, strict=True)
     config = StageConfig(manifest, SourceMode.REPLAY, policy)
+    config.require(now=now)
+    return config
+
+
+def signalr_config(path: Path, *, confirm_private_authorization: bool,
+                   confirm_recording_authorization: bool = False, env=None,
+                   now: datetime | None = None) -> StageConfig:
+    """Opt in only in the standalone private runner; no implicit login or fallback."""
+    env = os.environ if env is None else env
+    if env.get("ENABLE_LOCAL_LIVE_SIGNALR", "false").lower() != "true":
+        raise ValueError("Local live SignalR is disabled")
+    if confirm_private_authorization is not True:
+        raise ValueError("Confirm private SignalR access and processing authorization first")
+    policy = LiveAccessPolicy(provider_approved=True,
+        approval_reference=env.get("LAPLYTICS_SIGNALR_APPROVAL_REFERENCE", ""),
+        persistence_approved=confirm_recording_authorization is True)
+    policy.require(SourceMode.PROVIDER)
+    with path.open("rb") as file:
+        raw = file.read(MAX_MANIFEST_BYTES + 1)
+    if len(raw) > MAX_MANIFEST_BYTES:
+        raise ValueError("Session manifest too large")
+    manifest = SessionManifest.model_validate_json(raw, strict=True)
+    if manifest.session.source != SIGNALR_SOURCE:
+        raise ValueError("Explicit SignalR session manifest required")
+    config = StageConfig(manifest, SourceMode.PROVIDER, policy,
+                         env.get("SIGNALR_ACCESS_TOKEN", ""), local_signalr_enabled=True)
     config.require(now=now)
     return config
