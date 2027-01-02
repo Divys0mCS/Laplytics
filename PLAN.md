@@ -48,3 +48,17 @@ Use feature branches and reviewable pull requests. Keep production historical
 and read-only until the live gates are verified. Do not publish private data,
 tokens, authorization records or unverified real-world claims. See the README
 for current commands and runbooks.
+
+## P25–P28 implementation checkpoints
+
+- P25: private batch round-trip and browser acceptance; expand coverage only
+  with more authorized data. No public data import.
+- P26: offline adapter parity and replay validation; genuine live-provider
+  authorization and active-session evidence remain open.
+- P27: offline loopback streaming and accelerated load recovery; production
+  host and real-session evidence remain open.
+- P28: deferred ML integration in a separate future PR, after authorized
+  training and untouched evaluation session data are available.
+
+See [offline release readiness](docs/offline-release-readiness.md) for
+commands and the distinction between offline and production acceptance.
