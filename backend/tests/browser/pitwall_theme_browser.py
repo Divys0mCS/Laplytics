@@ -155,13 +155,13 @@ async def run_browser(engine):
                         assert not errors, errors
                         assert not server_errors, server_errors
                     # Force WebGL failure regardless of the CI machine's GPU.
-                    await page.add_init_script("""() => {
+                    await page.add_init_script("""(() => {
                         const original = HTMLCanvasElement.prototype.getContext;
                         HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
                             if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') return null;
                             return original.call(this, kind, ...args);
                         };
-                    }""")
+                    })();""")
                     await page.set_viewport_size({"width": 1440, "height": 900})
                     await page.goto(base + "/")
                     await expect(page.locator("[data-car-status]")).to_contain_text("Static view")

@@ -4,7 +4,7 @@ import {resolveCar} from "./car-config.mjs";
 function fallback(canvas,colour){
   const ctx=canvas.getContext("2d");if(!ctx)return;
   const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-.19);
-  const rect=(x,y,ww,hh,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,ww,hh,r);ctx.fill();};
+  const rect=(x,y,ww,hh,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,ww,hh,r);else ctx.rect(x,y,ww,hh);ctx.fill();};
   ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(14,18,320,115,0,0,Math.PI*2);ctx.fill();
   for(const x of [-185,160])for(const y of [-105,45]){rect(x,y,100,60,14,"#10141b");rect(x+7,y+9,86,42,8,"#262c35");}
   rect(-240,-77,450,154,28,"#151c25");rect(-250,-124,37,248,4,"#27313a");rect(215,-116,28,232,5,"#191f27");
