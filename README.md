@@ -1,5 +1,7 @@
 # Laplytics
 
+<img src="backend/app/web/laplytics-logo.webp" alt="Laplytics logo" width="220">
+
 Laplytics is a historical motorsport telemetry explorer and Python analysis toolkit. This release stores lap timing and distance-based speed traces in PostgreSQL, serves them through FastAPI, and renders a two-lap comparison in the browser.
 
 ## Historical release
@@ -239,7 +241,18 @@ feature.
 See the [offline adapter guide](docs/signalr-offline-adapter.md) to switch
 between the existing synthetic source and fictional compressed SignalR-shaped
 messages without changing the WebSocket protocol or dashboard. No provider
-connection is included.
+connection is included in that offline mode. The separate
+[optional private live SignalR transport](docs/local-live-signalr.md) is
+disabled by default and uses the same decoder, with separately authorized
+local recording available.
+
+### Liquid-glass workspace and optional private car studio
+
+The refreshed workspace uses frosted panels and an optional fixed, supplied
+RB22 model on the historical, live and separate private operator dashboards.
+See the [local setup and private model guide](docs/liquid-glass-ui.md). The
+actual branded model is not committed or bundled with an image; install your
+authorized local copy and use the private Compose override to show it.
 
 ### Workspace overview
 

@@ -52,6 +52,9 @@ browser checks run the unchanged dashboard against both modes.
 
 ## Scope and next gate
 
+The separate [private live transport](local-live-signalr.md) is now available
+as an explicit opt-in; it does not change this offline path.
+
 This is an in-process offline source adapter, not a connected upstream
 worker or separate process. No external client dependency, network transport,
 provider credentials or live endpoint is included. Actual provider integration

@@ -7,7 +7,7 @@ from threading import Event, Lock
 from time import monotonic
 
 from app.live.access import SourceMode
-from app.live.staging.config import StageConfig
+from app.live.staging.config import StageConfig, OPENF1_SOURCE
 from app.live.staging.oauth import OpenF1TokenManager, OAuthRejected, OAuthUnavailable
 
 TOPICS=("v1/car_data","v1/location","v1/laps","v1/position")
@@ -78,7 +78,8 @@ class TransportMetrics:
 class OpenF1Transport:
     def __init__(self,config: StageConfig, *, client_factory=None, capacity=512, websocket=False,
                  connect_timeout=12.0,idle_timeout=30.0,clock=monotonic,token_manager=None):
-        if (config.mode!=SourceMode.PROVIDER or not 1<=capacity<=2048
+        if (config.mode!=SourceMode.PROVIDER or config.manifest.session.source != OPENF1_SOURCE
+            or not 1<=capacity<=2048
             or not 0<connect_timeout<=60 or not 0<idle_timeout<=120):
             raise ValueError("Invalid provider transport configuration")
         self.config=config

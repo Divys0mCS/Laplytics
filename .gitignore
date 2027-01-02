@@ -228,3 +228,6 @@ backend/provider-validation-self-test.json
 
 # Synthetic model-review acceptance output
 backend/historical-review-self-test.json
+
+# Authorized private SignalR captures (never commit provider packets)
+*.signalr.jsonl

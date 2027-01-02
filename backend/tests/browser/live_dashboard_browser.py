@@ -55,7 +55,7 @@ async def run():
                     await page.locator("#driver-rows button").filter(has_text="BET").click()
                     await expect(page.locator("#selected-driver")).to_have_value("22")
                     await expect(page.locator("[data-car-identity]")).to_contain_text("#22")
-                    await expect(page.locator("[data-car-identity]")).to_contain_text("Neutral livery")
+                    await expect(page.locator("[data-car-identity]")).to_contain_text("Telemetry:")
                     await expect(page.locator("#metric-throttle-level")).to_be_visible()
                     await expect(page.locator("#metric-brake-level")).to_be_hidden()
                     await expect(page.locator("#metric-brake-state")).to_be_visible()

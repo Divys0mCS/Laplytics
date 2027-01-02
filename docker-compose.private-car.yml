@@ -1,0 +1,8 @@
+# Explicit local-only model mount: docker compose -f docker-compose.yml
+# -f docker-compose.private-car.yml up --build -d
+services:
+  backend:
+    environment:
+      ENABLE_PRIVATE_CAR_MODEL: "true"
+    volumes:
+      - ./backend/data/private/models:/app/data/private/models:ro

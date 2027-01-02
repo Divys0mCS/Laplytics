@@ -17,3 +17,6 @@ provider-validation-self-test.json
 stage-soak-evidence.json
 
 historical-review-self-test.json
+
+# Private live capture files must never be baked into an image.
+**/*.signalr.jsonl

@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Laplytics | Private live stage</title>
+<link rel="icon" type="image/webp" href="/assets/laplytics-logo.webp">
 <link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/live.css">
-<link rel="stylesheet" href="/assets/stage.css"><script type="module" src="/assets/stage.js"></script>
+<link rel="stylesheet" href="/assets/stage.css"><link rel="stylesheet" href="/assets/pitwall-theme.css"><link rel="stylesheet" href="/assets/pitwall-layout.css"><script type="module" src="/assets/stage.js"></script>
 </head>
 <body class="live-page stage">
-<header><div class="brand"><strong>Lap<span>lytics</span></strong></div><span>PRIVATE OPERATOR STAGE</span></header>
-<main>
+<a class="skip-link" href="#main-content">Skip to main content</a><header class="workspace-header"><div class="brand home-brand"><span class="brand-emblem" aria-hidden="true"><img src="/assets/laplytics-logo.webp" alt="" width="108" height="108"></span><strong>Lap<span>lytics</span></strong></div><span class="stage-scope">Private operator stage</span></header>
+<main id="main-content" tabindex="-1">
 <div class="live-heading"><div><h1 id="stage-title">Private telemetry</h1><p id="source">Checking local source…</p></div><div class="live-actions"><span id="connection-state" role="status">Connecting</span><button id="freeze-view" type="button" disabled>Pause display</button><button id="reconnect" type="button">Reconnect viewer</button></div></div>
 <p id="viewer-note" class="viewer-note" role="status" hidden></p>
 <div class="live-session"><div><span>Session</span><strong id="session">—</strong></div><div><span>Source state</span><strong id="state">—</strong></div><div><span>Reports accepted</span><strong id="accepted">—</strong></div><div><span>Stream discontinuities</span><strong id="gaps">—</strong></div></div>
@@ -16,9 +17,20 @@
 <section class="live-panel"><h2>Reported timing &amp; position</h2><p id="timing-note" class="panel-note">No inferred timing gaps or unverified race rankings.</p><div class="live-table-wrap"><table><thead><tr><th>Pos</th><th>Driver</th><th>Lap report</th><th>Duration</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody id="drivers"></tbody></table></div></section>
 <section class="live-panel"><h2>Raw position observations</h2><p class="panel-note">Provider coordinate frame · no circuit shape or distance assumption</p><canvas id="positions" aria-label="Raw reported driver positions" role="img"></canvas></section>
 <section class="live-panel stage-telemetry"><div class="panel-heading"><h2>Car telemetry</h2><label>Driver<select id="driver"></select></label><label>Reference<select id="reference"></select></label></div>
+<div class="stage-studio"><div class="car-viewer" data-car-viewer>
+  <p data-car-identity class="car-identity">Telemetry: No driver selected</p>
+  <div class="car-stage">
+    <div class="car-plinth" aria-hidden="true"></div>
+    <div class="car-studio-label"><span>RB22</span><small>3D reference</small></div>
+    <img data-car-fallback hidden alt="Preview of the supplied RB22 model">
+    <canvas data-car-canvas hidden aria-label="Interactive supplied RB22 model" role="img"></canvas>
+    <div class="car-empty" data-car-empty>Checking private model…</div>
+  </div>
+  <div class="car-toolbar"><span data-car-status role="status">Checking private model…</span><div class="car-rotation" hidden><button type="button" data-car-turn="-1" disabled aria-label="Rotate car left">↶</button><button type="button" data-car-reset disabled>Reset view</button><button type="button" data-car-turn="1" disabled aria-label="Rotate car right">↷</button></div></div>
+</div>
 <div class="metrics-grid">
 <div class="metric"><span>Speed</span><strong id="speed">—</strong><span>km/h</span></div><div class="metric"><span>Throttle</span><strong id="throttle">—</strong><span>%</span></div><div class="metric"><span>Brake</span><strong id="brake">—</strong><span>binary</span></div><div class="metric"><span>Gear</span><strong id="gear">—</strong></div><div class="metric"><span>RPM</span><strong id="rpm">—</strong></div>
-</div><p id="freshness">Awaiting car observations.</p><canvas id="traces" aria-label="Five source-time telemetry traces" role="img"></canvas></section>
+</div></div><p id="freshness">Awaiting car observations.</p><canvas id="traces" aria-label="Five source-time telemetry traces" role="img"></canvas></section>
 <section class="live-panel"><h2>Measured performance analysis</h2><p class="panel-note">15-second source-time sample window</p><div class="analytics-grid"><div><span>Mean speed</span><strong id="mean">—</strong><small>km/h</small></div><div><span>Peak speed</span><strong id="peak">—</strong><small>km/h</small></div><div><span>Mean throttle</span><strong id="mean-throttle">—</strong><small>%</small></div><div><span>Brake samples</span><strong id="brake-share">—</strong><small>% of measured samples</small></div><div><span>Aligned speed Δ</span><strong id="delta">—</strong><small>km/h · ≤500 ms source skew</small></div><div><span>Samples</span><strong id="samples">—</strong></div></div></section>
 <section class="live-panel"><h2>Stream health</h2><p id="operational" role="status">Awaiting observations.</p><p id="stop-reason" role="status">Awaiting source status.</p><div class="analytics-grid"><div><span>Elapsed</span><strong id="elapsed">—</strong><small>seconds</small></div><div><span>Connection attempts</span><strong id="attempts">—</strong></div><div><span>Retries</span><strong id="retries">—</strong></div><div><span>Packets received</span><strong id="received">—</strong></div><div><span>Duplicates</span><strong id="duplicates">—</strong></div><div><span>Invalid packets</span><strong id="invalid">—</strong></div><div><span>Conflicts</span><strong id="conflicts">—</strong></div><div><span>Stale reports</span><strong id="stale">—</strong></div><div><span id="receipt-label">Last valid receipt</span><strong id="age">—</strong><small>milliseconds ago</small></div></div></section>
 </div></main></body></html>

@@ -30,6 +30,7 @@ from app.config.settings import settings
 from app.database.dependencies import get_db
 
 from app.services.visitor_budget import VisitorBudget
+from app.ui_assets import model_info, model_asset
 
 historical_budget = VisitorBudget()
 logger = logging.getLogger("uvicorn.error")
@@ -104,6 +105,17 @@ app.include_router(telemetry_router, prefix="/api/v1/telemetry")
 
 
 app.include_router(live_stream_router, prefix="/api/v1/live")
+
+# Register exact private-model paths before the ordinary static web mount.
+@app.get("/api/v1/ui/car-model", include_in_schema=False)
+def car_model_info(request: Request):
+    return model_info(request, enabled=settings.enable_private_car_model, environment=settings.environment)
+
+
+@app.get("/assets/models/{name}", include_in_schema=False)
+def car_model_asset(name: str, request: Request):
+    return model_asset(name, request, enabled=settings.enable_private_car_model, environment=settings.environment)
+
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="explorer")
 

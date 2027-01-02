@@ -1,8 +1,8 @@
 """Select a private ingestion backend without changing the public WebSocket.
 
 INGESTION_MODE=replay | openf1 | authorized_live. Real OpenF1 requires
-explicit authorization and an active scoped manifest. SignalR is offline
-fixture-only. Replay delegates to the existing historical stage CLI.
+explicit authorization and an active scoped manifest. Real SignalR also
+requires ENABLE_LOCAL_LIVE_SIGNALR=true. Replay delegates to the existing historical stage CLI.
 """
 import argparse
 from datetime import datetime, timezone
@@ -14,7 +14,7 @@ import uvicorn
 from app.live.access import SourceMode
 from app.live.dashboard_fixture import dashboard_source
 from app.live.signalr_fixture import fixture_envelope
-from app.live.staging.config import StageConfig,provider_config
+from app.live.staging.config import StageConfig,provider_config,signalr_config
 from app.live.staging.demo import demo_packets
 from app.live.staging.providers import (
     IngestionMode,ingestion_mode,PacketProvider,OpenF1Provider,
@@ -43,10 +43,16 @@ def main(argv=None):
     parser.add_argument("--fixture",action="store_true",help="Fictional offline adapter exercise")
     parser.add_argument("--manifest",type=Path)
     parser.add_argument("--confirm-private-authorization",action="store_true")
+    parser.add_argument("--record-signalr",action="store_true",help="Write private validated SignalR captures")
+    parser.add_argument("--confirm-signalr-recording-authorization",action="store_true")
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--max-seconds",type=int,default=21600)
     args=parser.parse_args(argv)
     try:
+        if args.record_signalr or args.confirm_signalr_recording_authorization:
+            if (args.fixture or mode != IngestionMode.AUTHORIZED_LIVE
+                    or not (args.record_signalr and args.confirm_signalr_recording_authorization)):
+                raise ValueError("SignalR recording needs live mode and separate retention approval")
         if args.fixture:
             if args.manifest or args.confirm_private_authorization:
                 raise ValueError("Fixture mode cannot use private provider configuration")
@@ -54,7 +60,15 @@ def main(argv=None):
             provider=(PacketProvider(config,lambda:demo_packets(dashboard_source(speed=1)))
                       if mode==IngestionMode.OPENF1 else AuthorizedSignalRProvider(config,signalr_fixture))
         elif mode==IngestionMode.AUTHORIZED_LIVE:
-            raise ValueError("Direct SignalR access is disabled")
+            if args.manifest is None:
+                raise ValueError("An explicit approved active SignalR manifest is required")
+            config = signalr_config(args.manifest,
+                confirm_private_authorization=args.confirm_private_authorization,
+                confirm_recording_authorization=args.confirm_signalr_recording_authorization)
+            from app.live.staging.signalr_provider import LocalLiveSignalRProvider
+            from app.live.staging.signalr_capture import SignalRCapture
+            provider = LocalLiveSignalRProvider(config,
+                capture=SignalRCapture(config) if args.record_signalr else None)
         else:
             if args.manifest is None:
                 raise ValueError("An explicit approved active manifest is required")

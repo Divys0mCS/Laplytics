@@ -1,11 +1,14 @@
 """Standalone local operator dashboard; never mounted on app.main."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI,HTTPException,Request,WebSocket,WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse,JSONResponse
+from fastapi.staticfiles import StaticFiles
+from app.ui_assets import model_info, model_asset
 
 from app.live.staging.config import StageConfig
 from app.live.staging.lifecycle import run_stage
@@ -14,7 +17,8 @@ from app.live.staging.state import StageState
 
 APP_DIR=Path(__file__).resolve().parents[2]
 LOCAL_FILES={"stage.js":"stage.js","stage.css":"stage.css","index.html":"index.html","viewer-state.mjs":"viewer-state.mjs"}
-SHARED_FILES={"style.css","live.css","live-charts.mjs","live-map.mjs","trace-tools.mjs"}
+SHARED_FILES={"style.css","live.css","live-charts.mjs","live-map.mjs","trace-tools.mjs",
+              "pitwall-theme.css","pitwall-layout.css","laplytics-logo.webp","car-config.mjs","car-viewer.mjs","car-geometry.mjs"}
 
 
 def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds=21600,interval=1.0,ingestion_diagnostics=None):
@@ -25,6 +29,9 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
     host=f"127.0.0.1:{port}"
     origin="http://"+host
     active=0
+    # Standalone stage deliberately has no dependency on database settings.
+    private_car = os.environ.get("ENABLE_PRIVATE_CAR_MODEL", "false").lower() == "true"
+    environment = os.environ.get("ENVIRONMENT", "development").strip().lower()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -55,8 +62,8 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
         response.headers["X-Content-Type-Options"]="nosniff"
         response.headers["Referrer-Policy"]="no-referrer"
         response.headers["Content-Security-Policy"]=(
-            "default-src 'self'; script-src 'self'; style-src 'self'; "
-            f"connect-src 'self' ws://{host}; frame-ancestors 'none'; base-uri 'none'")
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; "
+            f"connect-src 'self' blob: ws://{host}; frame-ancestors 'none'; base-uri 'none'")
         return response
 
     @app.get("/")
@@ -70,6 +77,16 @@ def create_stage_app(config: StageConfig,source_factory, *,port=8765,max_seconds
         if name in SHARED_FILES:
             return FileResponse(APP_DIR/"web"/name)
         raise HTTPException(404,"Unknown asset")
+
+    @app.get("/api/v1/ui/car-model")
+    async def car_model_info(request: Request):
+        return model_info(request, enabled=private_car, environment=environment)
+
+    @app.get("/assets/models/{name}")
+    async def car_model_asset(name: str, request: Request):
+        return model_asset(name, request, enabled=private_car, environment=environment)
+
+    app.mount("/assets/vendor/three", StaticFiles(directory=APP_DIR/"web"/"vendor"/"three"), name="three")
 
     @app.get("/api/stage/manifest")
     async def manifest():

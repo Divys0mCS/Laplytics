@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laplytics | Live Telemetry</title>
+<link rel="icon" type="image/webp" href="/laplytics-logo.webp">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/workspace-shell.css">
 <link rel="stylesheet" href="/live.css">
@@ -13,7 +14,7 @@
 </head>
 <body class="live-page">
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<header class="workspace-header"><a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a><nav class="mode-nav" aria-label="Workspace"><a href="/overview.html">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/processed.html">Processed traces</a><a href="/live.html" aria-current="page">Live telemetry</a></nav></header>
+<header class="workspace-header"><a class="brand home-brand" href="/overview.html" aria-label="Laplytics overview"><span class="brand-emblem" aria-hidden="true"><img src="/laplytics-logo.webp" alt="" width="108" height="108"></span><strong>Lap<span>lytics</span></strong><span class="workspace-name">Motorsport analytics</span></a><nav class="mode-nav" aria-label="Workspace"><a href="/overview.html">Overview</a><a href="/">Lap comparison</a><a href="/weekend.html">Weekend history</a><a href="/processed.html">Processed traces</a><a href="/live.html" aria-current="page">Live telemetry</a></nav></header>
 <main id="main-content" tabindex="-1">
   <div class="live-heading">
     <div><h1>Live telemetry</h1><p id="live-source">Synthetic replay only · Not an actual F1 session</p></div>
@@ -29,9 +30,15 @@
     <section class="live-panel telemetry-panel" aria-labelledby="telemetry-title">
       <div class="panel-heading"><h2 id="telemetry-title">Car telemetry</h2><label>Driver<select id="selected-driver" disabled><option>Awaiting session</option></select></label></div>
 <div class="car-viewer" data-car-viewer>
-  <div class="car-stage"><canvas data-car-fallback width="900" height="420" role="img" aria-label="Illustrative unbranded open-wheel car"></canvas><canvas data-car-canvas hidden aria-label="Interactive illustrative open-wheel car" role="img"></canvas></div>
-  <div class="car-toolbar"><span data-car-status role="status">Illustrative car · 3D loading</span><div class="car-rotation"><button type="button" data-car-turn="-1" disabled aria-label="Rotate car left">↶</button><button type="button" data-car-reset disabled>Reset view</button><button type="button" data-car-turn="1" disabled aria-label="Rotate car right">↷</button></div></div>
-  <p data-car-identity class="car-identity">No driver selected</p>
+  <p data-car-identity class="car-identity">Telemetry: No driver selected</p>
+  <div class="car-stage">
+    <div class="car-plinth" aria-hidden="true"></div>
+    <div class="car-studio-label"><span>RB22</span><small>3D reference</small></div>
+    <img data-car-fallback hidden alt="Preview of the supplied RB22 model">
+    <canvas data-car-canvas hidden aria-label="Interactive supplied RB22 model" role="img"></canvas>
+    <div class="car-empty" data-car-empty>Checking private model…</div>
+  </div>
+  <div class="car-toolbar"><span data-car-status role="status">Checking private model…</span><div class="car-rotation" hidden><button type="button" data-car-turn="-1" disabled aria-label="Rotate car left">↶</button><button type="button" data-car-reset disabled>Reset view</button><button type="button" data-car-turn="1" disabled aria-label="Rotate car right">↷</button></div></div>
 </div>
 <div class="hud-grid">
 <div class="metric hud-speed"><span>Speed</span><strong id="metric-speed">—</strong><span>km/h</span></div>
