@@ -71,7 +71,7 @@ def test_theme_is_locally_served_and_preserves_public_page_contracts(monkeypatch
             page = client.get(path)
             assert page.status_code == 200
             markup = PageMarkup(page.text)
-            assert markup.styles[-1] == "/pitwall-theme.css"
+            assert markup.styles[-1] == ("/pitwall-layout.css" if path in ("/", "/live.html") else "/pitwall-theme.css")
             assert markup.styles.count("/pitwall-theme.css") == 1
             assert markup.scripts == ["/" + script]
             assert all(style.startswith("/") for style in markup.styles)

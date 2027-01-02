@@ -1,7 +1,9 @@
+import { createSampleInspector } from "./telemetry-hud.mjs";
 import { setupHistoryPicker } from "./history-picker.mjs";
 import { driverTag, channels, channelValue, matchesLap, seriesSegments, telemetryCsv } from "./trace-tools.mjs";
 import { deltaCsv, lapDelta, timingRows } from "./lap-delta.mjs";
 
+const sampleInspector = createSampleInspector();
 const primary = document.querySelector("#primary");
 const comparison = document.querySelector("#comparison");
 const more = document.querySelector("#more");
@@ -138,6 +140,7 @@ async function loadSelection() {
   document.querySelector("#copy-status").textContent = "";
   chart.hidden = true;
   traces = [];
+  sampleInspector.setTrace(null);
   status.textContent = "Loading telemetry…";
   deltaChart.hidden = true;
   coveragePanel.hidden = true;
@@ -151,6 +154,7 @@ async function loadSelection() {
     const result = await Promise.all(ids.map(id => onlineTraces.get(id) ?? fetchJson("laps/" + id, request.signal)));
     if (request.signal.aborted) return;
     traces = result;
+    sampleInspector.setTrace(result.find(trace => String(trace.lap_id) === primary.value));
     updateTiming(result);
     updateChannels();
     const sampleAxes = ["distance_m", "elapsed_seconds"];
