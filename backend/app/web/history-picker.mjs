@@ -130,7 +130,7 @@ export function setupHistoryPicker(showPair) {
         const trace = await get("sessions/" + key + "/drivers/" + driver.driver_number + "/laps/" + lap.lap_number);
         return { trace, metadata: {
           ...lap, lap_id: trace.lap_id, driver: driver.full_name || String(driver.driver_number),
-          team: driver.team_name, driver_number: driver.driver_number, name_acronym: driver.name_acronym, season: Number(selected.date_start.slice(0, 4)),
+          team: driver.team_name, team_colour: driver.team_colour, driver_number: driver.driver_number, name_acronym: driver.name_acronym, season: Number(selected.date_start.slice(0, 4)),
           race: selected.circuit_short_name, round_number: "openf1-" + key, session: selected.session_name,
         }};
       }));

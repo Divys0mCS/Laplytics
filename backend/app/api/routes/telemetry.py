@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.dependencies import get_db
-from app.database.models import DriverModel, LapModel, LapTraceModel, RaceModel, SessionModel
+from app.database.models import DriverModel, LapModel, LapTraceModel, RaceModel, SessionModel, TeamModel
 from app.schemas.telemetry import LapTraceResponse, TraceLapOption
 
 from app.schemas.telemetry import TelemetryAnalysisResponse
@@ -56,13 +56,14 @@ def list_trace_laps(
         select(
             LapModel.lap_id, RaceModel.season, RaceModel.round_number,
             RaceModel.name.label("race"), SessionModel.session_type.label("session"),
-            DriverModel.name.label("driver"), LapModel.lap_number, LapModel.lap_time_seconds,
+            DriverModel.name.label("driver"), TeamModel.name.label("team"), LapModel.lap_number, LapModel.lap_time_seconds,
             LapModel.sector_1_time_seconds, LapModel.sector_2_time_seconds,
             LapModel.sector_3_time_seconds,
         )
         .select_from(LapModel)
         .join(LapTraceModel, LapTraceModel.lap_id == LapModel.lap_id)
         .join(DriverModel, DriverModel.driver_id == LapModel.driver_id)
+        .outerjoin(TeamModel, TeamModel.team_id == LapModel.team_id)
         .join(SessionModel, SessionModel.session_id == LapModel.session_id)
         .join(RaceModel, RaceModel.race_id == SessionModel.race_id)
         .where(LapModel.lap_id > after)

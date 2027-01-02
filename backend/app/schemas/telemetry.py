@@ -57,6 +57,7 @@ class TraceLapOption(BaseModel):
     race: str
     session: str
     driver: str
+    team: str | None = None
     lap_number: int
     lap_time_seconds: float
     sector_1_time_seconds: float | None = None

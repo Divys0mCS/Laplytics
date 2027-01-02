@@ -24,12 +24,12 @@ export function approvedModelPath(path) {
   return typeof path==="string" && /^\/assets\/models\/[a-zA-Z0-9][a-zA-Z0-9_.-]*\.glb$/.test(path) ? path : null;
 }
 export function resolveCar(identity={}, config=CAR_CONFIG) {
-  const key=teamKey(identity.team), override=Object.hasOwn(config.teams,key)?config.teams[key]:null;
+  const rawKey=teamKey(identity.team), key=["unknown","unknown team","no team","none"].includes(rawKey)?"":rawKey, override=Object.hasOwn(config.teams,key)?config.teams[key]:null;
   const supplied=colour(identity.teamColour), fallback=key && Object.hasOwn(config.colours,key)?colour(config.colours[key]):null;
   return {path:approvedModelPath(override?.modelPath??config.modelPath),
     paintMaterialNames:override?.paintMaterialNames??config.paintMaterialNames,
     rotationY:override?.modelRotationY??config.modelRotationY,
     colour:supplied||fallback||config.neutralColour,
     colourSource:supplied?"session":fallback?"palette":"neutral",
-    team:identity.team?.trim?.()||"", driver:identity.driver?.trim?.()||""};
+    team:key ? identity.team.trim() : "", driver:identity.driver?.trim?.()||""};
 }
