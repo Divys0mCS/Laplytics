@@ -13,7 +13,7 @@ def test_online_catalogue_compares_two_teams_without_database(monkeypatch):
         if endpoint == "sessions":
             return [session]
         if endpoint == "drivers":
-            return [{"driver_number": 1, "full_name": "Driver A", "team_name": "Team A"},
+            return [{"driver_number": 1, "full_name": "Driver A", "team_name": "Team A", "team_colour": "123abc"},
                     {"driver_number": 4, "full_name": "Driver B", "team_name": "Team B"}]
         if endpoint == "laps":
             return [{"lap_number": 20, "lap_duration": 86.35,
@@ -30,6 +30,8 @@ def test_online_catalogue_compares_two_teams_without_database(monkeypatch):
         assert [driver["team_name"] for driver in client.get(f"{base}/9554/drivers").json()] == [
             "Team A", "Team B"
         ]
+        assert client.get(f"{base}/9554/drivers").json()[0]["team_colour"] == "123abc"
+        assert client.get(f"{base}/9554/drivers").json()[1]["team_colour"] is None
         for driver in (1, 4):
             url = f"{base}/9554/drivers/{driver}/laps"
             assert [lap["lap_number"] for lap in client.get(url).json()] == [20]

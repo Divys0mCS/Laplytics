@@ -1,10 +1,11 @@
-"""P24.1: actual CSS, focus, reduced motion and responsive page smoke checks.
+"""P24: local theme, responsive panels, sample HUD, viewer and fallback.
 
 All five pages use the isolated local app; no external data or provider access.
 The existing detailed browser suites still exercise replay and private history.
 """
 import asyncio
 import os
+import re
 from pathlib import Path
 import socket
 
@@ -51,7 +52,7 @@ async def run_browser(engine):
     evidence = Path(os.environ.get("BROWSER_EVIDENCE_DIR", "browser-evidence/pitwall-theme"))
     evidence.mkdir(parents=True, exist_ok=True)
     try:
-        async with asyncio.timeout(65):
+        async with asyncio.timeout(90):
             while not server.started:
                 if serving.done():
                     serving.result()
@@ -91,6 +92,33 @@ async def run_browser(engine):
                             await page.locator("#comparison").select_option(reference)
                             await expect(page.locator("#legend span")).to_have_count(2)
                             await expect(page.locator("#timing-table")).to_be_visible()
+                            # Inspect the actual primary trace, not a generated sample or the comparison.
+                            async def check_primary_sample():
+                                selected = await page.locator("#primary").input_value()
+                                response = await page.request.get(base + "/api/v1/telemetry/laps/" + selected)
+                                trace = await response.json()
+                                slider = page.locator("#historical-sample")
+                                await expect(slider).to_be_enabled()
+                                await expect(slider).to_have_attribute("max", str(len(trace["samples"]) - 1))
+                                await expect(page.locator("#historical-speed")).to_have_text(
+                                    str(round(trace["samples"][0]["speed_kph"])))
+                                await slider.press("End")
+                                await expect(page.locator("#historical-speed")).to_have_text(
+                                    str(round(trace["samples"][-1]["speed_kph"])))
+                                await expect(page.locator("#historical-sample-location")).to_contain_text(
+                                    f"Sample {len(trace['samples'])}/{len(trace['samples'])}")
+                            await check_primary_sample()
+                            await page.locator("#swap").click()
+                            await expect(page.locator("#primary")).to_have_value(reference)
+                            await expect(page.locator("#legend span")).to_have_count(2)
+                            await check_primary_sample()
+                            await expect(page.locator("[data-car-identity]")).to_contain_text("Team palette")
+                            await expect(page.locator("[data-car-status]")).to_have_text(
+                                re.compile(r"Original 3D placeholder|Static view"))
+                            if await page.locator("[data-car-canvas]").is_visible():
+                                await page.get_by_role("button", name="Rotate car right").click()
+                                await page.get_by_role("button", name="Reset view").click()
+
                         else:
                             await expect(page.locator(selector)).to_contain_text(status)
                         nav = page.locator('nav a[aria-current="page"]')
@@ -126,6 +154,25 @@ async def run_browser(engine):
                                 await page.screenshot(path=str(evidence / f"{name}-mobile.png"), full_page=True)
                         assert not errors, errors
                         assert not server_errors, server_errors
+                    # Force WebGL failure regardless of the CI machine's GPU.
+                    await page.add_init_script("""(() => {
+                        const original = HTMLCanvasElement.prototype.getContext;
+                        HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+                            if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') return null;
+                            return original.call(this, kind, ...args);
+                        };
+                    })();""")
+                    await page.set_viewport_size({"width": 1440, "height": 900})
+                    await page.goto(base + "/")
+                    await expect(page.locator("[data-car-status]")).to_contain_text("Static view")
+                    await expect(page.locator("[data-car-fallback]")).to_be_visible()
+                    await expect(page.locator("[data-car-canvas]")).to_be_hidden()
+                    await expect(page.get_by_role("button", name="Rotate car right")).to_be_disabled()
+                    assert await page.locator("[data-car-fallback]").evaluate(
+                        """c => c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0)""")
+                    await expect(page.locator("#chart")).to_be_visible()
+                    assert not errors, errors
+                    assert not server_errors, server_errors
                     assert not external, external
                     assert not sockets, sockets
                     assert app.state.dashboard_runtime is None
@@ -149,4 +196,4 @@ async def run_browser(engine):
 
 if __name__ == "__main__":
     asyncio.run(run())
-    print("P24.1 theme acceptance passed (five local workspace pages).")
+    print("P24 pit-wall acceptance passed (five local workspace pages, HUD and static fallback).")

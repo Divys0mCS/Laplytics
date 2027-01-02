@@ -71,7 +71,7 @@ def test_theme_is_locally_served_and_preserves_public_page_contracts(monkeypatch
             page = client.get(path)
             assert page.status_code == 200
             markup = PageMarkup(page.text)
-            assert markup.styles[-1] == "/pitwall-theme.css"
+            assert markup.styles[-1] == ("/pitwall-layout.css" if path in ("/", "/live.html") else "/pitwall-theme.css")
             assert markup.styles.count("/pitwall-theme.css") == 1
             assert markup.scripts == ["/" + script]
             assert all(style.startswith("/") for style in markup.styles)
@@ -121,6 +121,7 @@ def test_demo_database_supports_parallel_lap_reads(monkeypatch):
                                    base_url="http://test") as client:
                 listing = await client.get("/api/v1/telemetry/laps?limit=100")
                 assert listing.status_code == 200
+                assert all(item["team"] for item in listing.json())
                 ids = [item["lap_id"] for item in listing.json()]
                 assert len(ids) == 2
                 for _ in range(16):

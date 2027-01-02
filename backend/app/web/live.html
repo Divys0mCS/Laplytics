@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/workspace-shell.css">
 <link rel="stylesheet" href="/live.css">
 <link rel="stylesheet" href="/pitwall-theme.css">
+<link rel="stylesheet" href="/pitwall-layout.css">
 <script type="module" src="/live.js"></script>
 </head>
 <body class="live-page">
@@ -21,31 +22,38 @@
   <div class="live-info"><p id="live-availability" role="status">Checking stream availability…</p><button id="check-availability" type="button">Check availability</button></div>
   <div class="live-session"><div><span>Session</span><strong id="session-name">Awaiting session</strong></div><div><span>Replay status</span><strong id="session-status">—</strong></div><div><span>Source session time</span><strong id="session-clock">—</strong></div><div><span>Stream sequence</span><strong id="stream-sequence">—</strong></div></div>
   <div class="live-workspace">
-    <section class="live-panel" aria-labelledby="drivers-title">
+    <section class="live-panel timing-panel" aria-labelledby="drivers-title">
       <h2 id="drivers-title">Timing tower</h2><p class="panel-note">Simulated standings · Select a driver</p>
       <div class="live-table-wrap"><table><thead><tr><th scope="col">Pos</th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th><th scope="col">Last</th><th scope="col">Best</th></tr></thead><tbody id="driver-rows"><tr><td colspan="6">Awaiting telemetry</td></tr></tbody></table></div>
     </section>
-    <section class="live-panel circuit-panel" aria-labelledby="circuit-title">
-      <div class="panel-heading"><h2 id="circuit-title">Circuit map</h2><span class="map-kind">Synthetic geometry</span></div>
-      <canvas id="circuit-map" role="img" aria-label="Synthetic circuit and latest reported driver positions"></canvas>
-      <p id="map-status">Awaiting circuit metadata.</p><div id="map-legend" aria-label="Driver positions"></div>
-    </section>
     <section class="live-panel telemetry-panel" aria-labelledby="telemetry-title">
       <div class="panel-heading"><h2 id="telemetry-title">Car telemetry</h2><label>Driver<select id="selected-driver" disabled><option>Awaiting session</option></select></label></div>
-      <div class="metrics-grid">
-        <div class="metric"><span>Speed</span><strong id="metric-speed">—</strong><span>km/h</span></div>
-        <div class="metric"><span>Throttle</span><strong id="metric-throttle">—</strong><span>%</span></div>
-        <div class="metric"><span>Brake</span><strong id="metric-brake">—</strong><span>binary state</span></div>
-        <div class="metric"><span>Gear</span><strong id="metric-gear">—</strong><span>gear</span></div>
-        <div class="metric"><span>Engine speed</span><strong id="metric-rpm">—</strong><span>rpm</span></div>
-      </div>
+<div class="car-viewer" data-car-viewer>
+  <div class="car-stage"><canvas data-car-fallback width="900" height="420" role="img" aria-label="Illustrative unbranded open-wheel car"></canvas><canvas data-car-canvas hidden aria-label="Interactive illustrative open-wheel car" role="img"></canvas></div>
+  <div class="car-toolbar"><span data-car-status role="status">Illustrative car · 3D loading</span><div class="car-rotation"><button type="button" data-car-turn="-1" disabled aria-label="Rotate car left">↶</button><button type="button" data-car-reset disabled>Reset view</button><button type="button" data-car-turn="1" disabled aria-label="Rotate car right">↷</button></div></div>
+  <p data-car-identity class="car-identity">No driver selected</p>
+</div>
+<div class="hud-grid">
+<div class="metric hud-speed"><span>Speed</span><strong id="metric-speed">—</strong><span>km/h</span></div>
+<div class="metric hud-gear"><span>Gear</span><strong id="metric-gear">—</strong><span>gear</span></div>
+<div class="metric hud-rpm"><span>Engine speed</span><strong id="metric-rpm">—</strong><span>rpm</span></div>
+<div class="metric hud-throttle"><span>Throttle</span><strong id="metric-throttle">—</strong><span>%</span><meter id="metric-throttle-level" min="0" max="100" value="0" aria-label="Throttle percentage" hidden></meter></div>
+<div class="metric hud-brake"><span>Brake</span><strong id="metric-brake">—</strong><span id="metric-brake-unit">binary state</span><meter id="metric-brake-level" min="0" max="100" value="0" aria-label="Brake percentage" hidden></meter><span id="metric-brake-state" class="brake-state-indicator" aria-hidden="true" hidden></span></div>
+</div>
       <p id="car-observed">No car observation received.</p>
       <div class="sector-strip" aria-label="Selected driver last completed lap sectors">
         <div><span>Last lap S1</span><strong id="sector-one">—</strong></div>
         <div><span>Last lap S2</span><strong id="sector-two">—</strong></div>
         <div><span>Last lap S3</span><strong id="sector-three">—</strong></div>
       </div>
-      <div class="panel-heading chart-heading"><h3>Telemetry traces</h3><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
+    </section>
+    <section class="live-panel circuit-panel" aria-labelledby="circuit-title">
+      <div class="panel-heading"><h2 id="circuit-title">Circuit map</h2><span class="map-kind">Synthetic geometry</span></div>
+      <canvas id="circuit-map" role="img" aria-label="Synthetic circuit and latest reported driver positions"></canvas>
+      <p id="map-status">Awaiting circuit metadata.</p><div id="map-legend" aria-label="Driver positions"></div>
+    </section>
+    <section class="live-panel traces-panel" aria-labelledby="traces-title">
+      <div class="panel-heading chart-heading"><h2 id="traces-title">Telemetry traces</h2><label>Time window<select id="chart-window"><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label></div>
       <canvas id="live-traces" role="img" aria-label="Speed, throttle, brake, engine speed and gear against source session time"></canvas>
       <p id="trace-coverage">No samples received.</p>
     </section>

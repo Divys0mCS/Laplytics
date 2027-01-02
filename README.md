@@ -248,9 +248,10 @@ and local API, database, imported-history and synthetic-stream status. The
 overview never starts a provider connection or a replay, and existing page
 URLs are unchanged.
 
-### P24.1 — Carbon pit-wall theme
+### P24 — Carbon pit-wall dashboard
 
 All five workspace pages use the shared local theme, accessible keyboard
 navigation, and the existing telemetry/control logic. See the
-[pit-wall UI guide](docs/pitwall-ui.md) for scope and testing. The car viewport,
-team liveries and larger dashboard layout changes follow in separate phases.
+[pit-wall UI guide](docs/pitwall-ui.md) for scope and testing. The historical and live-replay pages add a central unbranded 3D car,
+recorded-sample or live-observation HUD, and session-aware illustrative team colours.
+Three.js is pinned and served locally; no CDN or licensed model is required.

@@ -1,61 +1,98 @@
-# P24.1 — Carbon pit-wall theme
+# P24 — Carbon pit-wall dashboard
 
-Laplytics retains its five static FastAPI pages, their original page-specific
-stylesheets, and their existing JavaScript module/element contracts. The new
-`backend/app/web/pitwall-theme.css` loads last on each page. It provides an
-original carbon-toned shell, HUD panel finish, warm primary/cyan comparison
-accents, high-contrast controls, and system-font tabular numerals. It never
-fetches fonts or images. The skip link takes keyboard users straight to the
-existing main content; native focus, disabled controls and selected navigation
-remain visible. Reduced-motion and forced-colour settings are respected.
-Existing page grids are preserved with narrow-screen overflow adjustments.
+Laplytics retains its five static FastAPI pages, existing charts, APIs, and
+private-history gates. P24.1 introduced the shared carbon theme; P24.2
+adds the responsive dashboard and recorded-sample/live-observation HUD;
+P24.3 introduces the local 3D viewer; P24.4 adds team-aware paint; P24.5
+covers regression and accessibility acceptance.
 
-This is a visual foundation only. No 3D model, team livery, new telemetry data,
-additional analysis, API contract changes, or upstream provider access is
-introduced. The live screen remains a labelled synthetic replay, and private
-history remains gated.
+## Data and layout
+
+- Historical: the primary car follows the selected primary **lap**, using its
+  historical team relation (not a driver's present team). The inspection
+  slider selects actual sample indices, independent of the estimated delta.
+  Swapping laps resets the inspector to the new primary. Missing data is
+  shown as an em dash, never a simulated speed or RPM. Historical circuit
+  position is not inferred from elapsed time or distance-only traces.
+- Synthetic replay: the timing tower, circuit map, car telemetry, sectors,
+  traces and analysis remain connected to the same existing state and
+  WebSocket. The car follows the selected synthetic driver; without
+  session team metadata it is neutral. Binary brake is shown ON/OFF and a
+  discrete indicator, never as a fabricated percentage.
+- No new real-time provider access, radio, standings, tyre temperatures,
+  logos, driver photos or official F1 brand assets are introduced.
+- The existing public historical routes now include additive optional
+  team/colour fields from existing records and allowed provider responses.
+  No new upstream requests or database migrations.
+
+## Car asset configuration
+
+The procedural 3D geometry is original and intentionally illustrative. It
+has a dedicated paint material, separate carbon, tyres, hubs and cockpit.
+Three.js r180 (0.180.0) and GLTFLoader are vendored with their MIT licence.
+The renderer is loaded only when visible, has capped pixel ratio, renders
+on demand, pauses when hidden, and uses the original static Canvas2D
+illustration if WebGL fails. Manual rotation/reset are keyboard accessible;
+livery/rotation transitions respect reduced motion.
+
+For an approved, self-contained, unbranded model:
+
+1. Inspect the GLB meshes, material names and embedded textures; verify
+   written redistribution/modification rights before adding the file.
+2. Put it under `backend/app/web/assets/models/`, and set `modelPath`
+   in `car-config.mjs` to `/assets/models/<filename>.glb`. Exact names
+   in `paintMaterialNames` opt materials into recolouring; textured or
+   vertex-coloured materials are intentionally excluded. Set
+   `modelRotationY` in radians if the orientation needs adjustment.
+3. Optional exact normalized team-name entries in `teams` override the
+   model path and paint material names. The base model remains shared;
+   each approved model is fetched once per page, and external resources
+   are rejected. Session hex colour takes priority over the illustrative
+   editable team palette. Unknown teams are neutral; no driver roster is
+   hardcoded.
+4. The supplied branded RB22 GLB is **not** included. The owner chose the
+   original placeholder for now. Its separate but textured paint and
+   dedicated decal meshes require a licence-cleared, unbranded replacement
+   before activating that model.
 
 ## Run and inspect
 
-From the repository root (with the existing local .env configured):
+From repository root with existing local environment configured:
 
 ```powershell
 docker compose -p racepulse-historical up --build -d
 node --test backend/tests/frontend/*.test.mjs
 ```
 
-Open http://localhost:8000/ and the Overview, Weekend history, Processed traces
-and Live telemetry links. To exercise the existing fictional replay, set
-`ENABLE_LIVE_FIXTURE=true` in the local .env (development only) and recreate the
-backend. Do not enable external providers or expose private history publicly.
+Open http://localhost:8000/ and http://localhost:8000/live.html. The
+live page remains labelled synthetic; enable `ENABLE_LIVE_FIXTURE=true`
+in the local .env and recreate the backend only for development replay.
+Do not enable external providers or expose private history publicly.
 
-Expected: each page has the same carbon theme, identifiable active navigation,
-visible keyboard focus, no whole-document horizontal scrolling on a 390px
-screen, and retains its previous data states and controls. Use Tab then Enter
-on "Skip to main content"; the main content becomes focused. With the system
-reduced-motion preference enabled, interface transitions stop. Orange and cyan
-remain the existing primary/comparison chart colours. No new assertions about
-real telemetry availability are made.
+Select and swap historical laps; move the sample slider using arrow
+keys; compare values against the trace export. Connect replay and select
+another driver in the tower. Check no invented data appears while waiting.
+Rotate/reset the car, turn on system reduced motion, check 1440, 390 and
+320px widths, use Tab/Enter on the skip link. Without WebGL the original
+static illustration remains visible and rotation controls are disabled.
+The placeholder's colours are illustrative, not exact season liveries.
 
 ## Automated acceptance
 
 With the environment in [local acceptance](local-acceptance.md), from backend:
 
 ```powershell
-python -m pytest tests/unit/test_pitwall_theme.py -q
+python -m pytest tests/unit/test_pitwall_theme.py tests/unit/test_historical_catalogue.py -q
+node --test tests/frontend/*.test.mjs
 $env:PYTHONPATH = "."
 python tests/browser/pitwall_theme_browser.py
 python -m scripts.run_local_acceptance
 ```
 
-The unit tests verify local stylesheet and page contracts and palette contrast.
-The browser acceptance checks computed styles, keyboard skip navigation,
-reduced motion, 1440/390/320px layout overflow, and production-gated-style
-empty states on an isolated test app. The historical view uses the bundled
-labelled synthetic demo; the other detailed browser suites continue to exercise
-populated private history and replay. CI captures local desktop/mobile
-screenshots under `backend/browser-evidence/pitwall-theme/`. No provider is
-contacted. Review those screenshots before accepting the theme.
-
-Next, only after user approval: P24.2 panel layouts and telemetry HUD, followed
-by a separate P24.3 viewer and P24.4 team selection.
+The browser suite verifies the five local workspace pages, actual primary
+samples and swaps, fallback without WebGL, reduced motion, responsive
+layout and keyboard navigation. The independent replay browser tests
+check driver switching and HUD observations. CI screenshots are saved
+under `backend/browser-evidence/`. The Node tests verify GLTFLoader
+against an original in-memory GLB, exact material selection, team
+resolution and truthful HUD values. All test paths are offline/fixture-only.
